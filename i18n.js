@@ -49,6 +49,7 @@ const I18N = {
     langModalSubtitle: "Choose the language of the app.",
     startTitle: "Welcome back",
     startSubtitle: "Continue your last game or start a new one?",
+    startNote: "A new game also resets all Faces and Combos values to their defaults.",
     startContinue: "Continue",
     startNew: "New Game",
     footer:
@@ -86,7 +87,7 @@ const I18N = {
     reroll: "Neu würfeln",
     undo: "Zurück",
     enterFaces: "Würfel eingeben",
-    newHand: "Neue Hand",
+    newHand: "Neuer Wurf",
     diceBtn: (n) => `Würfel: ${n}`,
     calcLabel: "Power-Berechnung",
     calcWarning: "Wähle Würfel, die genau eine Kombination bilden.",
@@ -118,6 +119,7 @@ const I18N = {
     langModalSubtitle: "Wähle die Sprache der App.",
     startTitle: "Willkommen zurück",
     startSubtitle: "Möchtest du das letzte Spiel fortsetzen oder ein neues Spiel starten?",
+    startNote: "Ein neues Spiel setzt auch alle Werte bei Seiten und Kombos auf die Standardwerte zurück.",
     startContinue: "Fortsetzen",
     startNew: "Neues Spiel",
     footer:
@@ -187,6 +189,7 @@ const I18N = {
     langModalSubtitle: "Choisissez la langue de l’application.",
     startTitle: "Content de vous revoir",
     startSubtitle: "Reprendre la dernière partie ou en commencer une nouvelle ?",
+    startNote: "Une nouvelle partie rétablit aussi toutes les valeurs des faces et des combinaisons par défaut.",
     startContinue: "Reprendre",
     startNew: "Nouvelle partie",
     footer:

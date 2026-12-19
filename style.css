@@ -90,7 +90,7 @@ body {
 
 .header-top {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: minmax(86px, 1fr) auto minmax(86px, 1fr);
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
@@ -99,9 +99,11 @@ body {
 .header-left {
   display: flex;
   gap: 6px;
+  justify-self: start;
 }
 
 .lang-btn {
+  justify-self: end;
   font-size: 0.82rem;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -110,6 +112,7 @@ body {
 
 .brand-lockup {
   min-width: 0;
+  justify-self: center;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -871,6 +874,11 @@ body {
   justify-content: center;
   gap: 6px;
   margin-bottom: 18px;
+}
+
+.start-note {
+  text-align: center;
+  margin-bottom: 16px;
 }
 
 .start-die {

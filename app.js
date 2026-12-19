@@ -1112,6 +1112,16 @@
     const count = pendingSavedGame ? pendingSavedGame.diceCount : state.diceCount;
     pendingSavedGame = null;
     startModalEl.classList.add("hidden");
+
+    // A new game also resets the Faces and Combos tables to their defaults
+    state.faces = cloneDefaults(DEFAULT_FACES);
+    state.combos = cloneDefaults(DEFAULT_COMBOS);
+    state.activeEdit = null;
+    saveTableState(STORAGE_KEYS.faces, state.faces);
+    saveTableState(STORAGE_KEYS.combos, state.combos);
+    renderFacesTable();
+    renderCombosTable();
+
     startNewGame(count);
   });
 
