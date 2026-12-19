@@ -19,23 +19,33 @@
   <div class="app-shell">
     <header class="app-header">
       <div class="header-top">
-        <button
-          id="btn-heatmap-toggle"
-          class="icon-toggle-btn active"
-          type="button"
-          aria-label="Toggle table color coding"
-          aria-pressed="true"
-          title="Toggle color coding"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="13.5" cy="6.5" r="1.2" fill="#ef4444" stroke="none"/>
-            <circle cx="17.5" cy="10.5" r="1.2" fill="#eab308" stroke="none"/>
-            <circle cx="8.5" cy="7.5" r="1.2" fill="#22c55e" stroke="none"/>
-            <circle cx="6.5" cy="12.5" r="1.2" fill="#3b82f6" stroke="none"/>
-            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
-          </svg>
-        </button>
-
+        <div class="header-left">
+          <button
+            id="btn-heatmap-toggle"
+            class="icon-toggle-btn active"
+            type="button"
+            aria-label="Toggle table color coding" data-i18n-aria="heatmapAria"
+            aria-pressed="true"
+            title="Toggle color coding" data-i18n-title="heatmapTitle"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="13.5" cy="6.5" r="1.2" fill="#ef4444" stroke="none"/>
+              <circle cx="17.5" cy="10.5" r="1.2" fill="#eab308" stroke="none"/>
+              <circle cx="8.5" cy="7.5" r="1.2" fill="#22c55e" stroke="none"/>
+              <circle cx="6.5" cy="12.5" r="1.2" fill="#3b82f6" stroke="none"/>
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+            </svg>
+          </button>
+          <button
+            id="btn-theme-toggle"
+            class="icon-toggle-btn"
+            type="button"
+            aria-label="Toggle light/dark theme" data-i18n-aria="themeAria"
+            title="Switch Light / Dark theme" data-i18n-title="themeTitle"
+          >
+            <span id="theme-icon" aria-hidden="true"></span>
+          </button>
+        </div>
         <div class="brand-lockup">
           <span class="brand-icon" aria-hidden="true">
             <svg viewBox="40 50 432 432" fill="none">
@@ -66,24 +76,24 @@
             <h1 class="app-title">Treasurer</h1>
           </div>
         </div>
-
         <button
-          id="btn-theme-toggle"
-          class="icon-toggle-btn"
+          id="btn-lang"
+          class="icon-toggle-btn lang-btn"
           type="button"
-          aria-label="Toggle light/dark theme"
-          title="Switch Light / Dark theme"
-        >
-          <span id="theme-icon" aria-hidden="true"></span>
-        </button>
+          aria-label="Change language"
+          data-i18n-aria="langAria"
+          title="Language"
+          data-i18n-title="langTitle"
+        >EN</button>
       </div>
-      <nav class="tab-bar" role="tablist" aria-label="Main Navigation">
+      <nav class="tab-bar" role="tablist" aria-label="Main Navigation" data-i18n-aria="navAria">
         <button
           class="tab-btn active"
           role="tab"
           aria-selected="true"
           aria-controls="tab-dice"
           id="btn-tab-dice"
+          data-i18n="tabDice"
           data-tab="dice"
         >
           Dice Rolls
@@ -94,6 +104,7 @@
           aria-selected="false"
           aria-controls="tab-faces"
           id="btn-tab-faces"
+          data-i18n="tabFaces"
           data-tab="faces"
         >
           Faces
@@ -104,6 +115,7 @@
           aria-selected="false"
           aria-controls="tab-combos"
           id="btn-tab-combos"
+          data-i18n="tabCombos"
           data-tab="combos"
         >
           Combos
@@ -121,24 +133,24 @@
       >
         <div class="dice-section card">
           <div class="section-header">
-            <span class="section-hint">Tap dice to fix / unfix</span>
+            <span class="section-hint" data-i18n="diceHint">Tap dice to fix / unfix</span>
           </div>
 
-          <div id="dice-tray" class="dice-tray" aria-label="Dice">
+          <div id="dice-tray" class="dice-tray" aria-label="Dice" data-i18n-aria="diceTrayAria">
             <!-- Dice rendered by JS -->
           </div>
 
           <div class="dice-actions">
-            <button id="btn-reroll" class="btn btn-primary" type="button">
+            <button id="btn-reroll" data-i18n="reroll" class="btn btn-primary" type="button">
               Reroll
             </button>
-            <button id="btn-undo" class="btn btn-outline" type="button" disabled>
+            <button id="btn-undo" data-i18n="undo" class="btn btn-outline" type="button" disabled>
               Undo
             </button>
           </div>
 
           <div class="dice-actions">
-            <button id="btn-enter-faces" class="btn btn-outline" type="button">
+            <button id="btn-enter-faces" data-i18n="enterFaces" class="btn btn-outline" type="button">
               Enter Faces
             </button>
             <button id="btn-dice-count" class="btn btn-outline" type="button">
@@ -150,7 +162,7 @@
         <!-- AUTO CALCULATION PANEL -->
         <div class="calc-section card" aria-live="polite">
           <div class="calc-header">
-            <span class="calc-label">Power Calculation</span>
+            <span class="calc-label" data-i18n="calcLabel">Power Calculation</span>
             <span id="combo-badge" class="combo-badge hidden"></span>
           </div>
           <div id="calc-output" class="calc-output">
@@ -159,7 +171,7 @@
           <div id="calc-gold-row" class="calc-gold-row hidden"></div>
         </div>
 
-        <button id="btn-new-hand" class="btn btn-secondary btn-full new-hand-btn" type="button">
+        <button id="btn-new-hand" data-i18n="newHand" class="btn btn-secondary btn-full new-hand-btn" type="button">
           New Hand
         </button>
       </section>
@@ -174,17 +186,17 @@
       >
         <div class="table-card card">
           <div class="table-scroll">
-            <table class="stat-table" id="faces-table" aria-label="Faces Values">
+            <table class="stat-table" id="faces-table" aria-label="Faces Values" data-i18n-aria="facesTableAria">
               <thead>
                 <tr>
-                  <th class="col-label" aria-label="Die Face"></th>
-                  <th class="col-stat" aria-label="Strength" title="Strength">
+                  <th class="col-label" aria-label="Die Face" data-i18n-aria="colFace"></th>
+                  <th class="col-stat" aria-label="Strength" data-i18n-aria="stat_strength" title="Strength" data-i18n-title="stat_strength">
                     <span class="header-icon" data-icon="strength"></span>
                   </th>
-                  <th class="col-stat" aria-label="Accuracy" title="Accuracy">
+                  <th class="col-stat" aria-label="Accuracy" data-i18n-aria="stat_accuracy" title="Accuracy" data-i18n-title="stat_accuracy">
                     <span class="header-icon" data-icon="accuracy"></span>
                   </th>
-                  <th class="col-stat" aria-label="Gold" title="Gold">
+                  <th class="col-stat" aria-label="Gold" data-i18n-aria="stat_gold" title="Gold" data-i18n-title="stat_gold">
                     <span class="header-icon" data-icon="gold"></span>
                   </th>
                 </tr>
@@ -195,8 +207,8 @@
             </table>
           </div>
           <div class="table-footer">
-            <span class="table-hint">Tap any number to edit (0–20)</span>
-            <button id="btn-reset-faces" class="btn-link" type="button">Reset defaults</button>
+            <span class="table-hint" data-i18n="tableHint">Tap any number to edit (0–20)</span>
+            <button id="btn-reset-faces" data-i18n="resetDefaults" class="btn-link" type="button">Reset defaults</button>
           </div>
         </div>
       </section>
@@ -211,17 +223,17 @@
       >
         <div class="table-card card">
           <div class="table-scroll">
-            <table class="stat-table" id="combos-table" aria-label="Combos Values">
+            <table class="stat-table" id="combos-table" aria-label="Combos Values" data-i18n-aria="combosTableAria">
               <thead>
                 <tr>
-                  <th class="col-label" aria-label="Combination"></th>
-                  <th class="col-stat" aria-label="Strength" title="Strength">
+                  <th class="col-label" aria-label="Combination" data-i18n-aria="colCombo"></th>
+                  <th class="col-stat" aria-label="Strength" data-i18n-aria="stat_strength" title="Strength" data-i18n-title="stat_strength">
                     <span class="header-icon" data-icon="strength"></span>
                   </th>
-                  <th class="col-stat" aria-label="Accuracy" title="Accuracy">
+                  <th class="col-stat" aria-label="Accuracy" data-i18n-aria="stat_accuracy" title="Accuracy" data-i18n-title="stat_accuracy">
                     <span class="header-icon" data-icon="accuracy"></span>
                   </th>
-                  <th class="col-stat" aria-label="Gold" title="Gold">
+                  <th class="col-stat" aria-label="Gold" data-i18n-aria="stat_gold" title="Gold" data-i18n-title="stat_gold">
                     <span class="header-icon" data-icon="gold"></span>
                   </th>
                 </tr>
@@ -232,8 +244,8 @@
             </table>
           </div>
           <div class="table-footer">
-            <span class="table-hint">Tap any number to edit (0–20)</span>
-            <button id="btn-reset-combos" class="btn-link" type="button">Reset defaults</button>
+            <span class="table-hint" data-i18n="tableHint">Tap any number to edit (0–20)</span>
+            <button id="btn-reset-combos" data-i18n="resetDefaults" class="btn-link" type="button">Reset defaults</button>
           </div>
         </div>
       </section>
@@ -250,24 +262,24 @@
   >
     <div class="modal-dialog card">
       <div class="modal-header">
-        <h2 id="modal-title" class="modal-title">Enter Faces</h2>
+        <h2 id="modal-title" class="modal-title" data-i18n="modalEnterTitle">Enter Faces</h2>
         <span id="modal-total-badge" class="badge">0 / 5</span>
       </div>
       <p class="modal-subtitle">Tap a face to add it.</p>
 
-      <div id="modal-faces-list" class="modal-pick-grid" aria-label="Available faces">
+      <div id="modal-faces-list" class="modal-pick-grid" aria-label="Available faces" data-i18n-aria="availableFacesAria">
         <!-- 6 dice rendered by JS -->
       </div>
 
       <hr class="modal-divider" />
 
-      <div id="modal-selected-list" class="modal-selected" aria-label="Selected dice">
+      <div id="modal-selected-list" class="modal-selected" aria-label="Selected dice" data-i18n-aria="selectedDiceAria">
         <!-- selected dice rendered by JS -->
       </div>
 
       <div class="modal-actions">
-        <button id="btn-modal-cancel" class="btn btn-outline" type="button">Cancel</button>
-        <button id="btn-modal-apply" class="btn btn-primary" type="button" disabled>
+        <button id="btn-modal-cancel" data-i18n="cancel" class="btn btn-outline" type="button">Cancel</button>
+        <button id="btn-modal-apply" data-i18n="apply" class="btn btn-primary" type="button" disabled>
           Apply Roll
         </button>
       </div>
@@ -284,9 +296,9 @@
   >
     <div class="modal-dialog card">
       <div class="modal-header">
-        <h2 id="dice-count-title" class="modal-title">Number of Dice</h2>
+        <h2 id="dice-count-title" class="modal-title" data-i18n="diceCountTitle">Number of Dice</h2>
       </div>
-      <p class="modal-subtitle">Choose how many dice to roll (default: 5).</p>
+      <p class="modal-subtitle" data-i18n="diceCountSubtitle">Choose how many dice to roll (default: 5).</p>
       <div id="dice-count-options" class="dice-count-options">
         <button type="button" class="btn btn-outline count-option-btn" data-count="1">1</button>
         <button type="button" class="btn btn-outline count-option-btn" data-count="2">2</button>
@@ -294,7 +306,7 @@
         <button type="button" class="btn btn-outline count-option-btn" data-count="4">4</button>
         <button type="button" class="btn btn-outline count-option-btn" data-count="5">5</button>
       </div>
-      <button id="btn-dice-count-cancel" class="btn btn-outline btn-full" type="button">
+      <button id="btn-dice-count-cancel" data-i18n="cancel" class="btn btn-outline btn-full" type="button">
         Cancel
       </button>
     </div>
@@ -310,24 +322,68 @@
   >
     <div class="modal-dialog card">
       <div class="modal-header">
-        <h2 id="confirm-reset-title" class="modal-title">Reset to Defaults?</h2>
+        <h2 id="confirm-reset-title" class="modal-title" data-i18n="resetTitle">Reset to Defaults?</h2>
       </div>
       <p id="confirm-reset-message" class="modal-subtitle">
         Are you sure you want to reset all values to their defaults?
       </p>
       <div class="modal-actions">
-        <button id="btn-confirm-cancel" class="btn btn-outline" type="button">Cancel</button>
-        <button id="btn-confirm-ok" class="btn btn-danger" type="button">Reset</button>
+        <button id="btn-confirm-cancel" data-i18n="cancel" class="btn btn-outline" type="button">Cancel</button>
+        <button id="btn-confirm-ok" data-i18n="resetBtn" class="btn btn-danger" type="button">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LANGUAGE MODAL -->
+  <div
+    id="lang-modal"
+    class="modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="lang-modal-title"
+  >
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <h2 id="lang-modal-title" class="modal-title" data-i18n="langModalTitle">Language</h2>
+      </div>
+      <p class="modal-subtitle" data-i18n="langModalSubtitle">Choose the language of the app.</p>
+      <div class="lang-options">
+        <button type="button" class="btn btn-outline lang-option-btn" data-lang="en" lang="en">English</button>
+        <button type="button" class="btn btn-outline lang-option-btn" data-lang="de" lang="de">Deutsch</button>
+        <button type="button" class="btn btn-outline lang-option-btn" data-lang="fr" lang="fr">Français</button>
+      </div>
+      <button id="btn-lang-cancel" class="btn btn-outline btn-full" type="button" data-i18n="cancel">Cancel</button>
+    </div>
+  </div>
+
+  <!-- START MODAL (continue last game / new game) -->
+  <div
+    id="start-modal"
+    class="modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="start-modal-title"
+  >
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <h2 id="start-modal-title" class="modal-title" data-i18n="startTitle">Welcome back</h2>
+      </div>
+      <p class="modal-subtitle" data-i18n="startSubtitle">Continue your last game or start a new one?</p>
+      <div id="start-preview" class="start-preview" aria-hidden="true"></div>
+      <div class="modal-actions">
+        <button id="btn-start-new" class="btn btn-outline" type="button" data-i18n="startNew">New Game</button>
+        <button id="btn-start-continue" class="btn btn-primary" type="button" data-i18n="startContinue">Continue</button>
       </div>
     </div>
   </div>
 
   <footer class="app-footer">
-    Unofficial fan-made companion app for <em>One Page Quest</em>. Not affiliated with or endorsed by the designer or publisher.
-    <div class="app-version">Version <span id="app-version">-</span></div>
+    <span data-i18n-html="footer">Unofficial fan-made companion app for <em>One Page Quest</em>. Not affiliated with or endorsed by the designer or publisher.</span>
+    <div class="app-version"><span data-i18n="version">Version</span> <span id="app-version">-</span></div>
   </footer>
 
   <script src="version.js"></script>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

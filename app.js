@@ -6,6 +6,8 @@
     combos: "opqt_combos_v1",
     theme: "opqt_theme_v2",
     heatmap: "opqt_heatmap_v1",
+    game: "opqt_game_v1",
+    lang: "opqt_lang_v1",
   };
 
   const STAT_MIN = 0;
@@ -35,6 +37,28 @@
   const DEFAULT_COMBOS = Object.fromEntries(
     COMBO_NAMES.map((name) => [name, { strength: 0, accuracy: 3, gold: 0 }])
   );
+
+  // Language (default: English; texts live in i18n.js)
+  const LANGS = ["en", "de", "fr"];
+  let currentLang = (() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEYS.lang);
+      return LANGS.includes(stored) ? stored : "en";
+    } catch {
+      return "en";
+    }
+  })();
+
+  function t(key, ...args) {
+    let value = (I18N[currentLang] || I18N.en)[key];
+    if (value === undefined) value = I18N.en[key];
+    if (value === undefined) return key;
+    return typeof value === "function" ? value(...args) : value;
+  }
+
+  function comboLabel(name) {
+    return t(`combo:${name}`);
+  }
 
   // SVG Icons
   const HEADER_ICONS = {
@@ -229,6 +253,36 @@
   const btnConfirmCancel = document.getElementById("btn-confirm-cancel");
   const btnConfirmOk = document.getElementById("btn-confirm-ok");
   let pendingResetTarget = null;
+
+  const btnLang = document.getElementById("btn-lang");
+  const langModalEl = document.getElementById("lang-modal");
+  const langOptionBtns = document.querySelectorAll(".lang-option-btn");
+  const btnLangCancel = document.getElementById("btn-lang-cancel");
+  const startModalEl = document.getElementById("start-modal");
+  const startPreviewEl = document.getElementById("start-preview");
+  const btnStartContinue = document.getElementById("btn-start-continue");
+  const btnStartNew = document.getElementById("btn-start-new");
+
+  // Apply the current language to all static texts
+  function applyI18n() {
+    document.documentElement.lang = currentLang;
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+      el.innerHTML = t(el.dataset.i18nHtml);
+    });
+    document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+      el.setAttribute("aria-label", t(el.dataset.i18nAria));
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      el.setAttribute("title", t(el.dataset.i18nTitle));
+    });
+    btnLang.textContent = currentLang.toUpperCase();
+    langOptionBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.lang === currentLang);
+    });
+  }
 
   // Theme Management (Light / Dark)
   const THEME_ICONS = {
@@ -450,10 +504,7 @@
       if (isRolling) {
         btn.classList.add("rolling");
       }
-      btn.setAttribute(
-        "aria-label",
-        `Die ${idx + 1}, face ${value}${isFixed ? ", fixed" : ""}`
-      );
+      btn.setAttribute("aria-label", t("dieAria", idx + 1, value, isFixed));
       btn.setAttribute("aria-pressed", String(isFixed));
       btn.innerHTML = createDieSvg(value);
 
@@ -467,12 +518,13 @@
         applyLayout(free, locked);
         renderDiceTray();
         renderCalculation();
+        saveGame();
       });
 
       diceTrayEl.appendChild(btn);
     });
 
-    btnDiceCount.textContent = `Dice: ${state.diceCount}`;
+    btnDiceCount.textContent = t("diceBtn", state.diceCount);
     btnReroll.disabled = state.isRolling || fixedCount === state.diceCount;
     btnUndo.disabled = state.isRolling || state.undoStack.length === 0;
     btnNewHand.disabled = state.isRolling;
@@ -489,8 +541,7 @@
       comboBadgeEl.textContent = "";
       calcGoldRowEl.classList.add("hidden");
       calcGoldRowEl.textContent = "";
-      calcOutputEl.innerHTML =
-        '<p class="calc-warning">Select dice to form an exact combination.</p>';
+      calcOutputEl.innerHTML = `<p class="calc-warning">${t("calcWarning")}</p>`;
       return;
     }
 
@@ -499,17 +550,17 @@
       comboName
     );
 
-    comboBadgeEl.textContent = comboName;
+    comboBadgeEl.textContent = comboLabel(comboName);
     comboBadgeEl.classList.remove("hidden");
 
     calcOutputEl.innerHTML = `
       <p class="calc-formula">
-        <span>Strength ${finalStrength} x Accuracy ${totalAccuracy} = Power</span>
+        <span>${t("formula", finalStrength, totalAccuracy)}</span>
         <span class="power-score-highlight">${score}</span>
       </p>
     `;
 
-    calcGoldRowEl.textContent = `Gold earned: ${totalGold}`;
+    calcGoldRowEl.textContent = t("goldEarned", totalGold);
     calcGoldRowEl.classList.remove("hidden");
   }
 
@@ -564,6 +615,7 @@
       state.isRolling = false;
       renderDiceTray();
       renderCalculation();
+      saveGame();
     }, ROLL_DURATION_MS);
   }
 
@@ -586,6 +638,7 @@
     state.rolling = Array(state.diceCount).fill(false);
     renderDiceTray();
     renderCalculation();
+    saveGame();
   });
 
   btnNewHand.addEventListener("click", () => {
@@ -632,15 +685,14 @@
       closeDiceCountModal();
       renderDiceTray();
       renderCalculation();
+      saveGame();
     });
   });
 
   // Enter Faces Modal
   function openEnterFacesModal() {
     state.modalSelection = [];
-    modalSubtitleEl.textContent = `Tap a face to add it (max. ${state.diceCount} ${
-      state.diceCount === 1 ? "die" : "dice"
-    }). Tap a die below to remove it.`;
+    modalSubtitleEl.textContent = t("enterFacesHint", state.diceCount);
     renderModalFaces();
     modalEl.classList.remove("hidden");
   }
@@ -665,7 +717,7 @@
       btn.className = "modal-die-btn";
       btn.innerHTML = createDieSvg(face);
       btn.disabled = isFull;
-      btn.setAttribute("aria-label", `Add face ${face}`);
+      btn.setAttribute("aria-label", t("addFaceAria", face));
       btn.addEventListener("click", () => {
         if (state.modalSelection.length < targetCount) {
           state.modalSelection.push(face);
@@ -682,7 +734,7 @@
       btn.type = "button";
       btn.className = "modal-die-btn selected";
       btn.innerHTML = createDieSvg(face);
-      btn.setAttribute("aria-label", `Remove face ${face}`);
+      btn.setAttribute("aria-label", t("removeFaceAria", face));
       btn.addEventListener("click", () => {
         state.modalSelection.splice(idx, 1);
         renderModalFaces();
@@ -707,6 +759,7 @@
     closeEnterFacesModal();
     renderDiceTray();
     renderCalculation();
+    saveGame();
   });
 
   // Shared Inline Table Cell Renderer (Faces & Combos)
@@ -726,7 +779,7 @@
       minusBtn.type = "button";
       minusBtn.className = "step-btn step-minus";
       minusBtn.textContent = "−";
-      minusBtn.setAttribute("aria-label", `Decrease ${statKey}`);
+      minusBtn.setAttribute("aria-label", t("decreaseAria", t(`stat_${statKey}`)));
       minusBtn.disabled = value <= STAT_MIN;
       minusBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -741,7 +794,7 @@
       plusBtn.type = "button";
       plusBtn.className = "step-btn step-plus";
       plusBtn.textContent = "+";
-      plusBtn.setAttribute("aria-label", `Increase ${statKey}`);
+      plusBtn.setAttribute("aria-label", t("increaseAria", t(`stat_${statKey}`)));
       plusBtn.disabled = value >= STAT_MAX;
       plusBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -762,7 +815,8 @@
         btn.style.backgroundColor = bg;
         btn.style.color = color;
       }
-      btn.setAttribute("aria-label", `Edit ${rowKey} ${statKey}, value ${value}`);
+      const rowLabel = tableType === "combos" ? comboLabel(rowKey) : t("faceAria", rowKey);
+      btn.setAttribute("aria-label", t("editAria", rowLabel, t(`stat_${statKey}`), value));
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         state.activeEdit = { table: tableType, key: rowKey, stat: statKey };
@@ -802,7 +856,7 @@
       const iconWrap = document.createElement("span");
       iconWrap.className = "face-row-icon";
       iconWrap.innerHTML = createDieSvg(face);
-      iconWrap.setAttribute("aria-label", `Face ${face}`);
+      iconWrap.setAttribute("aria-label", t("faceAria", face));
       labelTd.appendChild(iconWrap);
       tr.appendChild(labelTd);
 
@@ -822,7 +876,7 @@
 
       const labelTd = document.createElement("td");
       labelTd.className = "combo-name-cell";
-      labelTd.textContent = comboName;
+      labelTd.textContent = comboLabel(comboName);
       tr.appendChild(labelTd);
 
       const rowStats = state.combos[comboName];
@@ -846,8 +900,7 @@
   // Reset confirmation modal
   function openConfirmResetModal(target) {
     pendingResetTarget = target;
-    const label = target === "faces" ? "Faces" : "Combos";
-    confirmResetMsgEl.textContent = `Are you sure you want to reset all ${label} values to their defaults?`;
+    confirmResetMsgEl.textContent = t(target === "faces" ? "resetMsgFaces" : "resetMsgCombos");
     confirmResetModalEl.classList.remove("hidden");
   }
 
@@ -924,9 +977,152 @@
     });
   }
 
+  // Language selection
+  function renderAll() {
+    applyI18n();
+    renderDiceTray();
+    renderCalculation();
+    renderFacesTable();
+    renderCombosTable();
+  }
+
+  function openLangModal() {
+    langModalEl.classList.remove("hidden");
+  }
+
+  function closeLangModal() {
+    langModalEl.classList.add("hidden");
+  }
+
+  btnLang.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openLangModal();
+  });
+  btnLangCancel.addEventListener("click", closeLangModal);
+  langModalEl.addEventListener("click", (e) => {
+    if (e.target === langModalEl) closeLangModal();
+  });
+  langOptionBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.lang;
+      if (LANGS.includes(next)) {
+        currentLang = next;
+        try {
+          localStorage.setItem(STORAGE_KEYS.lang, next);
+        } catch {
+          // Ignore
+        }
+        state.activeEdit = null;
+        renderAll();
+      }
+      closeLangModal();
+    });
+  });
+
+  // Save game / continue last game
+  function saveGame() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.game,
+        JSON.stringify({
+          diceCount: state.diceCount,
+          dice: state.dice,
+          fixed: state.fixed,
+          undoStack: state.undoStack,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function isValidHand(h) {
+    return (
+      h &&
+      Number.isInteger(h.diceCount) &&
+      h.diceCount >= 1 &&
+      h.diceCount <= 5 &&
+      Array.isArray(h.dice) &&
+      Array.isArray(h.fixed) &&
+      h.dice.length === h.diceCount &&
+      h.fixed.length === h.diceCount &&
+      h.dice.every((v) => Number.isInteger(v) && v >= 1 && v <= 6) &&
+      h.fixed.every((f) => typeof f === "boolean")
+    );
+  }
+
+  function loadSavedGame() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.game);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!isValidHand(parsed)) return null;
+      const undoStack = Array.isArray(parsed.undoStack)
+        ? parsed.undoStack.filter(isValidHand).slice(-20)
+        : [];
+      return { ...parsed, undoStack };
+    } catch {
+      return null;
+    }
+  }
+
+  function continueSavedGame(saved) {
+    state.diceCount = saved.diceCount;
+    applyLayout(
+      saved.dice.filter((_, i) => !saved.fixed[i]),
+      saved.dice.filter((_, i) => saved.fixed[i])
+    );
+    state.undoStack = saved.undoStack;
+    state.rolling = Array(state.diceCount).fill(false);
+    renderDiceTray();
+    renderCalculation();
+  }
+
+  function startNewGame(count) {
+    state.diceCount = count;
+    state.undoStack = [];
+    applyLayout(Array.from({ length: count }, randomDie), []);
+    state.rolling = Array(count).fill(false);
+    renderDiceTray();
+    renderCalculation();
+    rollDice(Array.from({ length: count }, (_, i) => i));
+  }
+
+  let pendingSavedGame = null;
+
+  function showStartModal(saved) {
+    pendingSavedGame = saved;
+    startPreviewEl.innerHTML = "";
+    saved.dice.forEach((value, i) => {
+      const die = document.createElement("span");
+      die.className = "start-die" + (saved.fixed[i] ? " fixed" : "");
+      die.innerHTML = createDieSvg(value);
+      startPreviewEl.appendChild(die);
+    });
+    startModalEl.classList.remove("hidden");
+  }
+
+  btnStartContinue.addEventListener("click", () => {
+    if (pendingSavedGame) continueSavedGame(pendingSavedGame);
+    pendingSavedGame = null;
+    startModalEl.classList.add("hidden");
+  });
+
+  btnStartNew.addEventListener("click", () => {
+    const count = pendingSavedGame ? pendingSavedGame.diceCount : state.diceCount;
+    pendingSavedGame = null;
+    startModalEl.classList.add("hidden");
+    startNewGame(count);
+  });
+
   // Initial Render
+  applyI18n();
   renderDiceTray();
   renderCalculation();
   renderFacesTable();
   renderCombosTable();
+
+  // Offer to continue the last saved game
+  const savedGame = loadSavedGame();
+  if (savedGame) showStartModal(savedGame);
 })();

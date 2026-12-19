@@ -6,6 +6,7 @@ const ASSETS = [
   "style.css",
   "app.js",
   "version.js",
+  "i18n.js",
   "manifest.webmanifest",
   "icon.svg",
   "icon-192.png",
