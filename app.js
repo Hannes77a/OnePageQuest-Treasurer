@@ -163,7 +163,6 @@
     diceCount: 5,
     dice: [randomDie(), randomDie(), randomDie(), randomDie(), randomDie()],
     fixed: [false, false, false, false, false],
-    lockedOrder: [], // values of fixed dice in the order they were fixed
     rolling: [false, false, false, false, false],
     isRolling: false,
     heatmapEnabled: true,
@@ -176,13 +175,12 @@
   };
 
   // Layout: unfixed dice sorted ascending on the left,
-  // fixed dice on the right (first fixed die = rightmost position, next one directly left of it, ...)
-  function applyLayout(freeValues, lockedInFixOrder) {
+  // fixed dice sorted ascending on the right.
+  function applyLayout(freeValues, lockedValues) {
     const free = [...freeValues].sort((a, b) => a - b);
-    const locked = [...lockedInFixOrder];
-    state.dice = [...free, ...[...locked].reverse()];
+    const locked = [...lockedValues].sort((a, b) => a - b);
+    state.dice = [...free, ...locked];
     state.fixed = [...free.map(() => false), ...locked.map(() => true)];
-    state.lockedOrder = locked;
   }
   applyLayout(state.dice, []);
 
@@ -461,19 +459,11 @@
 
       btn.addEventListener("click", () => {
         if (state.isRolling) return;
-        const locked = [...state.lockedOrder];
-        let free;
-        if (state.fixed[idx]) {
-          // Unfix: it goes back to the sorted free dice
-          const k = state.dice.length - 1 - idx; // index in fix order
-          const [value] = locked.splice(k, 1);
-          free = state.dice.filter((_, i) => !state.fixed[i]);
-          free.push(value);
-        } else {
-          // Fix: it moves to the next free slot from the right
-          locked.push(state.dice[idx]);
-          free = state.dice.filter((_, i) => !state.fixed[i] && i !== idx);
-        }
+        // Toggle fixed state of the tapped die; both groups re-sort themselves
+        const locked = state.dice.filter((_, i) => state.fixed[i] && i !== idx);
+        const free = state.dice.filter((_, i) => !state.fixed[i] && i !== idx);
+        if (state.fixed[idx]) free.push(state.dice[idx]);
+        else locked.push(state.dice[idx]);
         applyLayout(free, locked);
         renderDiceTray();
         renderCalculation();
@@ -528,7 +518,6 @@
       diceCount: state.diceCount,
       dice: [...state.dice],
       fixed: [...state.fixed],
-      lockedOrder: [...state.lockedOrder],
     });
     if (state.undoStack.length > 20) {
       state.undoStack.shift();
@@ -594,7 +583,6 @@
     state.diceCount = prev.diceCount;
     state.dice = prev.dice;
     state.fixed = prev.fixed;
-    state.lockedOrder = prev.lockedOrder;
     state.rolling = Array(state.diceCount).fill(false);
     renderDiceTray();
     renderCalculation();
@@ -603,7 +591,6 @@
   btnNewHand.addEventListener("click", () => {
     state.undoStack = [];
     state.fixed = Array(state.diceCount).fill(false);
-    state.lockedOrder = [];
     const allIndices = Array.from({ length: state.diceCount }, (_, i) => i);
     rollDice(allIndices);
   });
@@ -633,7 +620,7 @@
     btn.addEventListener("click", () => {
       const nextCount = Number(btn.dataset.count);
       if (nextCount !== state.diceCount) {
-        const locked = state.lockedOrder.slice(0, nextCount);
+        const locked = state.dice.filter((_, i) => state.fixed[i]).slice(0, nextCount);
         const freeCount = nextCount - locked.length;
         const free = state.dice.filter((_, i) => !state.fixed[i]).slice(0, freeCount);
         while (free.length < freeCount) free.push(randomDie());
