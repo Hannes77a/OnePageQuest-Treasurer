@@ -67,6 +67,7 @@ body {
   font-size: 16px;
   line-height: 1.4;
   min-height: 100dvh;
+  overscroll-behavior-y: contain;
 }
 
 .app-shell {
@@ -814,6 +815,11 @@ body {
   color: var(--text-muted);
   line-height: 1.4;
   padding: 0 8px;
+}
+
+.app-version {
+  margin-top: 4px;
+  opacity: 0.75;
 }
 
 @media (min-width: 440px) {

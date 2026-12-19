@@ -1,28 +1,50 @@
 # One Page Quest Treasurer
 
-A companion web app for the dice game **One Page Quest**. Roll or enter your dice, track upgraded face and combination values, and automatically calculate your exact attack Power.
+An unofficial, fan-made companion app for the solo dice game **One Page Quest**.
+It rolls your dice, detects the combination you fix, and calculates **Power** and **Gold** for you, so you can focus on the game instead of the arithmetic.
+
+> Not affiliated with or endorsed by the designer or publisher of *One Page Quest*.
 
 ## Features
 
-- **Dice Rolls**
-  - Roll 1–5 dice (default: 5) with tap-to-fix highlighting.
-  - **Reroll** non-fixed dice, **Undo** the last reroll, or start a **New Hand**.
-  - **Enter Faces** modal for players using physical dice.
-- **Faces & Combos Tables**
-  - Customize **Strength**, **Accuracy**, and **Gold** values (0–20) for all 6 die faces and all 7 combinations (*Pair*, *Two Pair*, *Three of a kind*, *Parity*, *Full House*, *Four of a kind*, *Five of a kind*).
-  - Changes are saved automatically in your browser (`localStorage`), with a confirmation-protected **Reset defaults** option.
-- **Automatic Power Calculation**
-  - Detects exact combinations from your fixed dice (including *Parity*: 5 dice all even or all odd with all 3 different values represented).
-  - Applies the Strength rounding rule: if total Strength > 20, it is rounded down to the nearest multiple of 10 (e.g., 36 → 30, 89 → 80).
-  - Displays `Strength [sum] x Accuracy [sum] = Power [score]` with the final score highlighted.
-- **Light & Dark Theme**
-  - Toggle between dark and light mode anytime via the header icon.
+### Dice Rolls
 
----
+- **1 to 5 dice** (button *Dice: N*, default 5).
+- **Tap a die to fix / unfix it.** Fixed dice are highlighted and are not rerolled.
+- **Reroll** rerolls all unfixed dice, with a short spin animation.
+- **Undo** steps back through your previous rolls (up to 20 steps).
+- **New Hand** unfixes everything and rolls all dice again.
+- **Enter Faces** lets you type in a roll you made with real dice:
+  all six faces are shown at the top, tap one to add it to the selection below the divider
+  (up to the current number of dice), tap a die in the selection to remove it again.
+  *Apply Roll* becomes active once the selection is complete.
+- **Automatic combination detection** for exactly the fixed dice:
+  Pair, Two Pair, Three of a kind, Parity (5 dice, three different values, all odd or all even),
+  Full House, Four of a kind, Five of a kind.
+- **Power calculation:** `Strength x Accuracy`, where Strength and Accuracy are the sum of the
+  fixed dice's face values plus the combination's bonus. Strength above 20 is rounded down to the nearest ten.
+  Gold earned is shown below the result.
 
-## Add as an App Icon on Your Phone
+### Faces and Combos tabs
 
-Hosted on GitHub Pages, you can add the web app to your home screen so it opens like a native app:
+- Edit the **Strength / Accuracy / Gold** value of every die face and every combination (range 0-20).
+- Tap a number to open the inline `-` / `+` editor; tap anywhere else to close it.
+- **Reset defaults** (with confirmation) for each table separately.
+- Your values are saved automatically on your device.
+
+### Display
+
+- **Dark theme by default**, switchable to a light theme with the sun/moon button (choice is remembered).
+- **Color coding** of the table values (button top left): green for low values through yellow and orange to red for high values. Can be switched off.
+- Designed mobile-first (portrait phone), works on desktop too.
+
+### Offline
+
+- Works **offline** after the first visit.
+
+
+
+## Install on your phone (recommended)
 
 ### Android
 
@@ -38,8 +60,14 @@ Hosted on GitHub Pages, you can add the web app to your home screen so it opens 
 3. Scroll down and tap **Add to Home Screen**.
 4. Confirm the name and tap **Add** in the top-right corner.
 
----
+
+
+## Updates
+
+The app updates itself in the background. After a new version has been published, **close and reopen** the app once (sometimes twice) to see it.
+
+## 
 
 ## Disclaimer
 
-This is an unofficial, fan-made companion app for *One Page Quest*. It is not affiliated with, endorsed by, or sponsored by the game's designer or publisher. All code and icons in this repository are original.
+*One Page Quest* and its rules belong to their respective owners. This is a non-commercial fan project and does not replace the game.

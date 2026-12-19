@@ -1,9 +1,11 @@
-const CACHE = "opqt-cache-v2";
+importScripts("version.js");
+const CACHE = "opqt-cache-" + APP_VERSION;
 const ASSETS = [
   "./",
   "index.html",
   "style.css",
   "app.js",
+  "version.js",
   "manifest.webmanifest",
   "icon.svg",
   "icon-192.png",

@@ -4,7 +4,7 @@
   const STORAGE_KEYS = {
     faces: "opqt_faces_v1",
     combos: "opqt_combos_v1",
-    theme: "opqt_theme_v1",
+    theme: "opqt_theme_v2",
     heatmap: "opqt_heatmap_v1",
   };
 
@@ -688,6 +688,7 @@
 
   btnModalApply.addEventListener("click", () => {
     if (state.modalSelection.length !== state.diceCount) return;
+    pushUndoSnapshot();
     state.dice = [...state.modalSelection];
     state.fixed = Array(state.diceCount).fill(false);
     closeEnterFacesModal();
@@ -877,6 +878,31 @@
     e.stopPropagation();
     openConfirmResetModal("combos");
   });
+
+  // Version label in footer
+  const versionEl = document.getElementById("app-version");
+  if (versionEl && typeof APP_VERSION !== "undefined") {
+    versionEl.textContent = APP_VERSION;
+  }
+
+  // Screen Wake Lock: keep the display on while the app is visible
+  let wakeLock = null;
+  async function requestWakeLock() {
+    if (!("wakeLock" in navigator) || wakeLock || document.visibilityState !== "visible") return;
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => {
+        wakeLock = null;
+      });
+    } catch {
+      wakeLock = null; // Not allowed (e.g. battery saver) - ignore
+    }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") requestWakeLock();
+  });
+  document.addEventListener("pointerdown", requestWakeLock); // retry after a user gesture if the first request was refused
+  requestWakeLock();
 
   // Service worker (enables real PWA installation + offline use)
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
