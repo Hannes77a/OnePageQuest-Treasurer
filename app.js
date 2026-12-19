@@ -171,7 +171,7 @@
     combos: loadTableState(STORAGE_KEYS.combos, DEFAULT_COMBOS),
     // { table: 'faces' | 'combos', key: string | number, stat: 'strength' | 'accuracy' | 'gold' } | null
     activeEdit: null,
-    modalCounts: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
+    modalSelection: [],
   };
 
   // DOM Elements
@@ -206,6 +206,7 @@
   const modalSubtitleEl = modalEl.querySelector(".modal-subtitle");
   const modalTotalBadgeEl = document.getElementById("modal-total-badge");
   const modalFacesListEl = document.getElementById("modal-faces-list");
+  const modalSelectedListEl = document.getElementById("modal-selected-list");
   const btnModalCancel = document.getElementById("btn-modal-cancel");
   const btnModalApply = document.getElementById("btn-modal-apply");
 
@@ -284,15 +285,21 @@
 
   function getHeatmapColors(value) {
     const clamped = Math.min(STAT_MAX, Math.max(STAT_MIN, value));
-    // Piecewise stops: [value, hue, sat, light] -> wider yellow range (7..13) & distinct steps
+    // Piecewise stops: [value, hue, sat, light]
+    // Green range (the common one) has a step per value; red range is compressed.
     const stops = [
-      [0, 145, 62, 20],
-      [4, 110, 58, 32],
-      [7, 66, 78, 46],
-      [10, 48, 94, 52],
-      [13, 33, 92, 48],
-      [16, 14, 80, 38],
-      [20, 0, 68, 24],
+      [0, 150, 60, 16],
+      [1, 145, 62, 24],
+      [2, 138, 64, 32],
+      [3, 128, 66, 40],
+      [4, 116, 68, 46],
+      [6, 96, 72, 50],
+      [8, 70, 80, 50],
+      [10, 52, 92, 52],
+      [12, 36, 92, 50],
+      [14, 20, 86, 44],
+      [17, 6, 78, 36],
+      [20, 0, 68, 26],
     ];
 
     let h = stops[0][1];
@@ -616,10 +623,10 @@
 
   // Enter Faces Modal
   function openEnterFacesModal() {
-    state.modalCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
-    modalSubtitleEl.textContent = `Set the count for each rolled die face (total ${state.diceCount} ${
+    state.modalSelection = [];
+    modalSubtitleEl.textContent = `Tap a face to add it (max. ${state.diceCount} ${
       state.diceCount === 1 ? "die" : "dice"
-    }).`;
+    }). Tap a die below to remove it.`;
     renderModalFaces();
     modalEl.classList.remove("hidden");
   }
@@ -628,68 +635,46 @@
     modalEl.classList.add("hidden");
   }
 
-  function getModalTotal() {
-    return Object.values(state.modalCounts).reduce((sum, c) => sum + c, 0);
-  }
-
   function renderModalFaces() {
-    const total = getModalTotal();
     const targetCount = state.diceCount;
-    modalTotalBadgeEl.textContent = `${total} / ${targetCount}`;
-    btnModalApply.disabled = total !== targetCount;
+    const selection = state.modalSelection;
+    const isFull = selection.length >= targetCount;
 
+    modalTotalBadgeEl.textContent = `${selection.length} / ${targetCount}`;
+    btnModalApply.disabled = selection.length !== targetCount;
+
+    // Upper area: all 6 faces
     modalFacesListEl.innerHTML = "";
     for (let face = 1; face <= 6; face += 1) {
-      const count = state.modalCounts[face];
-      const row = document.createElement("div");
-      row.className = "modal-face-row";
-
-      const faceIcon = document.createElement("span");
-      faceIcon.className = "face-row-icon";
-      faceIcon.innerHTML = createDieSvg(face);
-      faceIcon.setAttribute("aria-label", `Face ${face}`);
-
-      const controls = document.createElement("div");
-      controls.className = "modal-face-controls";
-
-      const minusBtn = document.createElement("button");
-      minusBtn.type = "button";
-      minusBtn.className = "step-btn step-minus";
-      minusBtn.textContent = "−";
-      minusBtn.setAttribute("aria-label", `Decrease face ${face}`);
-      minusBtn.disabled = count <= 0;
-      minusBtn.addEventListener("click", () => {
-        if (state.modalCounts[face] > 0) {
-          state.modalCounts[face] -= 1;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "modal-die-btn";
+      btn.innerHTML = createDieSvg(face);
+      btn.disabled = isFull;
+      btn.setAttribute("aria-label", `Add face ${face}`);
+      btn.addEventListener("click", () => {
+        if (state.modalSelection.length < targetCount) {
+          state.modalSelection.push(face);
           renderModalFaces();
         }
       });
-
-      const countSpan = document.createElement("span");
-      countSpan.className = "modal-face-count";
-      countSpan.textContent = String(count);
-
-      const plusBtn = document.createElement("button");
-      plusBtn.type = "button";
-      plusBtn.className = "step-btn step-plus";
-      plusBtn.textContent = "+";
-      plusBtn.setAttribute("aria-label", `Increase face ${face}`);
-      plusBtn.disabled = total >= targetCount;
-      plusBtn.addEventListener("click", () => {
-        if (getModalTotal() < targetCount) {
-          state.modalCounts[face] += 1;
-          renderModalFaces();
-        }
-      });
-
-      controls.appendChild(minusBtn);
-      controls.appendChild(countSpan);
-      controls.appendChild(plusBtn);
-
-      row.appendChild(faceIcon);
-      row.appendChild(controls);
-      modalFacesListEl.appendChild(row);
+      modalFacesListEl.appendChild(btn);
     }
+
+    // Lower area: selected dice (tap to remove)
+    modalSelectedListEl.innerHTML = "";
+    selection.forEach((face, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "modal-die-btn selected";
+      btn.innerHTML = createDieSvg(face);
+      btn.setAttribute("aria-label", `Remove face ${face}`);
+      btn.addEventListener("click", () => {
+        state.modalSelection.splice(idx, 1);
+        renderModalFaces();
+      });
+      modalSelectedListEl.appendChild(btn);
+    });
   }
 
   btnEnterFaces.addEventListener("click", openEnterFacesModal);
@@ -702,14 +687,8 @@
   });
 
   btnModalApply.addEventListener("click", () => {
-    if (getModalTotal() !== state.diceCount) return;
-    const newDice = [];
-    for (let face = 1; face <= 6; face += 1) {
-      for (let i = 0; i < state.modalCounts[face]; i += 1) {
-        newDice.push(face);
-      }
-    }
-    state.dice = newDice;
+    if (state.modalSelection.length !== state.diceCount) return;
+    state.dice = [...state.modalSelection];
     state.fixed = Array(state.diceCount).fill(false);
     closeEnterFacesModal();
     renderDiceTray();
@@ -898,6 +877,13 @@
     e.stopPropagation();
     openConfirmResetModal("combos");
   });
+
+  // Service worker (enables real PWA installation + offline use)
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
 
   // Initial Render
   renderDiceTray();

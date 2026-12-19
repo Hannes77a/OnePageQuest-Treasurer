@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0f172a"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="#1e293b" stroke="#f59e0b" stroke-width="10"/>
+  <!-- Scroll in background -->
+  <path d="M84 300c0-18 14-32 32-32h192c18 0 32 14 32 32v96c0 18-14 32-32 32H116c-18 0-32-14-32-32v-96z" fill="#fef3c7" stroke="#b45309" stroke-width="14"/>
+  <path d="M128 320h96M128 360h128M128 400h84" stroke="#d97706" stroke-width="14" stroke-linecap="round" opacity="0.65"/>
+  <!-- Hero Quill Feather -->
+  <path d="M446 58c-74 4-148 36-208 94-20 19-38 40-52 63l28-8-39 27c-12 21-22 44-28 68l27-5-31 23c-3 9-4 17-5 27l42-17c37-11 72-30 102-55l-31-3 44-11c20-19 37-40 52-64l-32-1 44-12c25-42 40-90 40-140z" fill="#fbbf24" stroke="#92400e" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M426 78C326 132 232 218 152 346" stroke="#fffbeb" stroke-width="14" stroke-linecap="round"/>
+  <path d="M122 351l31 19" stroke="#92400e" stroke-width="20" stroke-linecap="round"/>
+  <path d="M123 368l-35 55 60-35-25-20z" fill="#f59e0b" stroke="#78350f" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="121" cy="390" r="8" fill="#78350f"/>
+</svg>
