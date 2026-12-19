@@ -1,0 +1,907 @@
+(() => {
+  "use strict";
+
+  const STORAGE_KEYS = {
+    faces: "opqt_faces_v1",
+    combos: "opqt_combos_v1",
+    theme: "opqt_theme_v1",
+    heatmap: "opqt_heatmap_v1",
+  };
+
+  const STAT_MIN = 0;
+  const STAT_MAX = 20;
+  const ROLL_DURATION_MS = 500;
+  const FLICKER_STOP_MS = 300; // Lock final face 0.2s before 0.5s animation ends
+
+  const DEFAULT_FACES = {
+    1: { strength: 1, accuracy: 1, gold: 2 },
+    2: { strength: 2, accuracy: 2, gold: 0 },
+    3: { strength: 3, accuracy: 1, gold: 1 },
+    4: { strength: 4, accuracy: 0, gold: 2 },
+    5: { strength: 5, accuracy: 1, gold: 0 },
+    6: { strength: 6, accuracy: 0, gold: 1 },
+  };
+
+  const COMBO_NAMES = [
+    "Pair",
+    "Two Pair",
+    "Three of a kind",
+    "Parity",
+    "Full House",
+    "Four of a kind",
+    "Five of a kind",
+  ];
+
+  const DEFAULT_COMBOS = Object.fromEntries(
+    COMBO_NAMES.map((name) => [name, { strength: 0, accuracy: 3, gold: 0 }])
+  );
+
+  // SVG Icons
+  const HEADER_ICONS = {
+    // Two crossed swords
+    strength: `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14.5 17.5L3 6V3h3l11.5 11.5" />
+        <path d="M13 19l6-6" />
+        <path d="M16 16l4 4" />
+        <path d="M19 21l2-2" />
+        <path d="M9.5 17.5L21 6V3h-3L6.5 14.5" />
+        <path d="M11 19l-6-6" />
+        <path d="M8 16l-4 4" />
+        <path d="M5 21l-2-2" />
+      </svg>
+    `,
+    // Target / Bullseye
+    accuracy: `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5" />
+        <circle cx="12" cy="12" r="5.5" />
+        <circle cx="12" cy="12" r="1.8" fill="currentColor" />
+      </svg>
+    `,
+    // Three stacked coins with ribbed/reeded edge
+    gold: `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <!-- Top coin -->
+        <ellipse cx="12" cy="6" rx="7.5" ry="2.7" fill="rgba(251, 191, 36, 0.22)" stroke="#fbbf24" />
+        <path d="M4.5 6v3c0 1.5 3.36 2.7 7.5 2.7s7.5-1.2 7.5-2.7V6" stroke="#fbbf24" />
+        <!-- Ribbed edge lines on top coin -->
+        <path d="M7.5 8.1v2.6M10 8.5v2.7M12 8.7v2.7M14 8.5v2.7M16.5 8.1v2.6" stroke="#fbbf24" stroke-width="1.2" />
+        <!-- Middle coin -->
+        <path d="M4.5 11v3c0 1.5 3.36 2.7 7.5 2.7s7.5-1.2 7.5-2.7v-3" stroke="#f59e0b" />
+        <path d="M7.5 13.1v2.6M10 13.5v2.7M12 13.7v2.7M14 13.5v2.7M16.5 13.1v2.6" stroke="#f59e0b" stroke-width="1.2" />
+        <!-- Bottom coin -->
+        <path d="M4.5 16v3c0 1.5 3.36 2.7 7.5 2.7s7.5-1.2 7.5-2.7v-3" stroke="#d97706" />
+        <path d="M7.5 18.1v2.6M10 18.5v2.7M12 18.7v2.7M14 18.5v2.7M16.5 18.1v2.6" stroke="#d97706" stroke-width="1.2" />
+      </svg>
+    `,
+  };
+
+  const PIP_POSITIONS = {
+    1: [[50, 50]],
+    2: [
+      [28, 28],
+      [72, 72],
+    ],
+    3: [
+      [28, 28],
+      [50, 50],
+      [72, 72],
+    ],
+    4: [
+      [28, 28],
+      [72, 28],
+      [28, 72],
+      [72, 72],
+    ],
+    5: [
+      [28, 28],
+      [72, 28],
+      [50, 50],
+      [28, 72],
+      [72, 72],
+    ],
+    6: [
+      [28, 24],
+      [72, 24],
+      [28, 50],
+      [72, 50],
+      [28, 76],
+      [72, 76],
+    ],
+  };
+
+  function createDieSvg(value) {
+    const pips = PIP_POSITIONS[value] || PIP_POSITIONS[1];
+    const circles = pips
+      .map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="9.5" fill="currentColor" />`)
+      .join("");
+    return `<svg viewBox="0 0 100 100" aria-hidden="true">${circles}</svg>`;
+  }
+
+  function cloneDefaults(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function loadTableState(storageKey, defaults) {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return cloneDefaults(defaults);
+      const parsed = JSON.parse(raw);
+      const merged = cloneDefaults(defaults);
+      for (const key of Object.keys(merged)) {
+        if (parsed[key] && typeof parsed[key] === "object") {
+          for (const stat of ["strength", "accuracy", "gold"]) {
+            const val = Number(parsed[key][stat]);
+            if (Number.isInteger(val) && val >= STAT_MIN && val <= STAT_MAX) {
+              merged[key][stat] = val;
+            }
+          }
+        }
+      }
+      return merged;
+    } catch {
+      return cloneDefaults(defaults);
+    }
+  }
+
+  function saveTableState(storageKey, data) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(data));
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+  }
+
+  function randomDie() {
+    return Math.floor(Math.random() * 6) + 1;
+  }
+
+  // Application State
+  const state = {
+    activeTab: "dice",
+    diceCount: 5,
+    dice: [randomDie(), randomDie(), randomDie(), randomDie(), randomDie()],
+    fixed: [false, false, false, false, false],
+    rolling: [false, false, false, false, false],
+    isRolling: false,
+    heatmapEnabled: true,
+    undoStack: [],
+    faces: loadTableState(STORAGE_KEYS.faces, DEFAULT_FACES),
+    combos: loadTableState(STORAGE_KEYS.combos, DEFAULT_COMBOS),
+    // { table: 'faces' | 'combos', key: string | number, stat: 'strength' | 'accuracy' | 'gold' } | null
+    activeEdit: null,
+    modalCounts: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
+  };
+
+  // DOM Elements
+  const btnHeatmapToggle = document.getElementById("btn-heatmap-toggle");
+  const btnThemeToggle = document.getElementById("btn-theme-toggle");
+  const themeIconEl = document.getElementById("theme-icon");
+
+  const tabButtons = document.querySelectorAll(".tab-btn");
+  const tabPanels = {
+    dice: document.getElementById("tab-dice"),
+    faces: document.getElementById("tab-faces"),
+    combos: document.getElementById("tab-combos"),
+  };
+
+  const diceTrayEl = document.getElementById("dice-tray");
+  const btnReroll = document.getElementById("btn-reroll");
+  const btnUndo = document.getElementById("btn-undo");
+  const btnNewHand = document.getElementById("btn-new-hand");
+  const btnEnterFaces = document.getElementById("btn-enter-faces");
+  const btnDiceCount = document.getElementById("btn-dice-count");
+
+  const comboBadgeEl = document.getElementById("combo-badge");
+  const calcOutputEl = document.getElementById("calc-output");
+  const calcGoldRowEl = document.getElementById("calc-gold-row");
+
+  const facesTbodyEl = document.getElementById("faces-tbody");
+  const combosTbodyEl = document.getElementById("combos-tbody");
+  const btnResetFaces = document.getElementById("btn-reset-faces");
+  const btnResetCombos = document.getElementById("btn-reset-combos");
+
+  const modalEl = document.getElementById("enter-faces-modal");
+  const modalSubtitleEl = modalEl.querySelector(".modal-subtitle");
+  const modalTotalBadgeEl = document.getElementById("modal-total-badge");
+  const modalFacesListEl = document.getElementById("modal-faces-list");
+  const btnModalCancel = document.getElementById("btn-modal-cancel");
+  const btnModalApply = document.getElementById("btn-modal-apply");
+
+  const diceCountModalEl = document.getElementById("dice-count-modal");
+  const countOptionBtns = document.querySelectorAll(".count-option-btn");
+  const btnDiceCountCancel = document.getElementById("btn-dice-count-cancel");
+
+  const confirmResetModalEl = document.getElementById("confirm-reset-modal");
+  const confirmResetMsgEl = document.getElementById("confirm-reset-message");
+  const btnConfirmCancel = document.getElementById("btn-confirm-cancel");
+  const btnConfirmOk = document.getElementById("btn-confirm-ok");
+  let pendingResetTarget = null;
+
+  // Theme Management (Light / Dark)
+  const THEME_ICONS = {
+    sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+    moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+  };
+
+  function applyTheme(theme) {
+    if (theme === "light") {
+      document.documentElement.setAttribute("data-theme", "light");
+      themeIconEl.innerHTML = THEME_ICONS.moon;
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+      themeIconEl.innerHTML = THEME_ICONS.sun;
+    }
+    try {
+      localStorage.setItem(STORAGE_KEYS.theme, theme);
+    } catch {
+      // Ignore
+    }
+  }
+
+  const savedTheme = (() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.theme) === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  })();
+  applyTheme(savedTheme);
+
+  btnThemeToggle.addEventListener("click", () => {
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    applyTheme(isLight ? "dark" : "light");
+  });
+
+  // Heatmap Color Coding Management (Default: ON)
+  function applyHeatmapState(enabled) {
+    state.heatmapEnabled = enabled;
+    btnHeatmapToggle.classList.toggle("active", enabled);
+    btnHeatmapToggle.setAttribute("aria-pressed", String(enabled));
+    try {
+      localStorage.setItem(STORAGE_KEYS.heatmap, enabled ? "1" : "0");
+    } catch {
+      // Ignore
+    }
+  }
+
+  const savedHeatmap = (() => {
+    try {
+      const val = localStorage.getItem(STORAGE_KEYS.heatmap);
+      return val === null ? true : val === "1";
+    } catch {
+      return true;
+    }
+  })();
+  applyHeatmapState(savedHeatmap);
+
+  btnHeatmapToggle.addEventListener("click", () => {
+    applyHeatmapState(!state.heatmapEnabled);
+    renderFacesTable();
+    renderCombosTable();
+  });
+
+  function getHeatmapColors(value) {
+    const clamped = Math.min(STAT_MAX, Math.max(STAT_MIN, value));
+    // Piecewise stops: [value, hue, sat, light] -> wider yellow range (7..13) & distinct steps
+    const stops = [
+      [0, 145, 62, 20],
+      [4, 110, 58, 32],
+      [7, 66, 78, 46],
+      [10, 48, 94, 52],
+      [13, 33, 92, 48],
+      [16, 14, 80, 38],
+      [20, 0, 68, 24],
+    ];
+
+    let h = stops[0][1];
+    let s = stops[0][2];
+    let l = stops[0][3];
+
+    for (let i = 0; i < stops.length - 1; i += 1) {
+      const [v1, h1, s1, l1] = stops[i];
+      const [v2, h2, s2, l2] = stops[i + 1];
+      if (clamped >= v1 && clamped <= v2) {
+        const t = (clamped - v1) / (v2 - v1);
+        h = Math.round(h1 + t * (h2 - h1));
+        s = Math.round(s1 + t * (s2 - s1));
+        l = Math.round(l1 + t * (l2 - l1));
+        break;
+      }
+    }
+
+    const bg = `hsl(${h}, ${s}%, ${l}%)`;
+    const color = l >= 40 ? "#0f172a" : "#ffffff";
+    return { bg, color };
+  }
+
+  // Render header SVG icons
+  document.querySelectorAll(".header-icon[data-icon]").forEach((el) => {
+    const iconName = el.getAttribute("data-icon");
+    if (HEADER_ICONS[iconName]) {
+      el.innerHTML = HEADER_ICONS[iconName];
+    }
+  });
+
+  // Tab Switching
+  function switchTab(tabName) {
+    state.activeTab = tabName;
+    state.activeEdit = null;
+
+    tabButtons.forEach((btn) => {
+      const isTarget = btn.dataset.tab === tabName;
+      btn.classList.toggle("active", isTarget);
+      btn.setAttribute("aria-selected", String(isTarget));
+    });
+
+    Object.entries(tabPanels).forEach(([name, panel]) => {
+      const isTarget = name === tabName;
+      panel.classList.toggle("active", isTarget);
+      panel.hidden = !isTarget;
+    });
+
+    if (tabName === "faces") renderFacesTable();
+    if (tabName === "combos") renderCombosTable();
+  }
+
+  tabButtons.forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  // Exact Combination Detection
+  function detectExactCombo(fixedDice) {
+    const n = fixedDice.length;
+    if (n < 2) return null;
+
+    const countsMap = new Map();
+    for (const val of fixedDice) {
+      countsMap.set(val, (countsMap.get(val) || 0) + 1);
+    }
+
+    const freq = Array.from(countsMap.values()).sort((a, b) => b - a);
+    const uniqueValues = Array.from(countsMap.keys());
+
+    if (n === 2 && freq[0] === 2) {
+      return "Pair";
+    }
+    if (n === 3 && freq[0] === 3) {
+      return "Three of a kind";
+    }
+    if (n === 4 && freq[0] === 2 && freq[1] === 2) {
+      return "Two Pair";
+    }
+    if (n === 4 && freq[0] === 4) {
+      return "Four of a kind";
+    }
+    if (n === 5 && freq[0] === 3 && freq[1] === 2) {
+      return "Full House";
+    }
+    if (n === 5 && freq[0] === 5) {
+      return "Five of a kind";
+    }
+    if (n === 5 && uniqueValues.length === 3) {
+      const allEven = uniqueValues.every((v) => v % 2 === 0);
+      const allOdd = uniqueValues.every((v) => v % 2 === 1);
+      if (allEven || allOdd) {
+        return "Parity";
+      }
+    }
+
+    return null;
+  }
+
+  function calculatePower(fixedDice, comboName) {
+    const comboStats = state.combos[comboName];
+    let rawStrength = comboStats.strength;
+    let totalAccuracy = comboStats.accuracy;
+    let totalGold = comboStats.gold;
+
+    for (const faceVal of fixedDice) {
+      const faceStats = state.faces[faceVal];
+      rawStrength += faceStats.strength;
+      totalAccuracy += faceStats.accuracy;
+      totalGold += faceStats.gold;
+    }
+
+    const finalStrength =
+      rawStrength > 20 ? Math.floor(rawStrength / 10) * 10 : rawStrength;
+    const score = finalStrength * totalAccuracy;
+
+    return {
+      finalStrength,
+      totalAccuracy,
+      totalGold,
+      score,
+    };
+  }
+
+  // Render Dice & Calculation
+  function renderDiceTray() {
+    diceTrayEl.innerHTML = "";
+    let fixedCount = 0;
+
+    state.dice.forEach((value, idx) => {
+      const isFixed = state.fixed[idx];
+      const isRolling = state.rolling[idx];
+      if (isFixed) fixedCount += 1;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "die-btn";
+      if (isFixed) btn.classList.add("fixed");
+      if (isRolling) {
+        btn.classList.add("rolling");
+      }
+      btn.setAttribute(
+        "aria-label",
+        `Die ${idx + 1}, face ${value}${isFixed ? ", fixed" : ""}`
+      );
+      btn.setAttribute("aria-pressed", String(isFixed));
+      btn.innerHTML = createDieSvg(value);
+
+      btn.addEventListener("click", () => {
+        if (state.isRolling) return;
+        state.fixed[idx] = !state.fixed[idx];
+        renderDiceTray();
+        renderCalculation();
+      });
+
+      diceTrayEl.appendChild(btn);
+    });
+
+    btnDiceCount.textContent = `Dice: ${state.diceCount}`;
+    btnReroll.disabled = state.isRolling || fixedCount === state.diceCount;
+    btnUndo.disabled = state.isRolling || state.undoStack.length === 0;
+    btnNewHand.disabled = state.isRolling;
+    btnEnterFaces.disabled = state.isRolling;
+    btnDiceCount.disabled = state.isRolling;
+  }
+
+  function renderCalculation() {
+    const fixedDice = state.dice.filter((_, idx) => state.fixed[idx]);
+    const comboName = detectExactCombo(fixedDice);
+
+    if (!comboName) {
+      comboBadgeEl.classList.add("hidden");
+      comboBadgeEl.textContent = "";
+      calcGoldRowEl.classList.add("hidden");
+      calcGoldRowEl.textContent = "";
+      calcOutputEl.innerHTML =
+        '<p class="calc-warning">Select dice to form an exact combination.</p>';
+      return;
+    }
+
+    const { finalStrength, totalAccuracy, totalGold, score } = calculatePower(
+      fixedDice,
+      comboName
+    );
+
+    comboBadgeEl.textContent = comboName;
+    comboBadgeEl.classList.remove("hidden");
+
+    calcOutputEl.innerHTML = `
+      <p class="calc-formula">
+        <span>Strength ${finalStrength} x Accuracy ${totalAccuracy} = Power</span>
+        <span class="power-score-highlight">${score}</span>
+      </p>
+    `;
+
+    calcGoldRowEl.textContent = `Gold earned: ${totalGold}`;
+    calcGoldRowEl.classList.remove("hidden");
+  }
+
+  function pushUndoSnapshot() {
+    state.undoStack.push({
+      diceCount: state.diceCount,
+      dice: [...state.dice],
+      fixed: [...state.fixed],
+    });
+    if (state.undoStack.length > 20) {
+      state.undoStack.shift();
+    }
+  }
+
+  // Rolling with 0.5s Spin & Pop animation; lock final face 0.15s before end
+  function rollDice(indicesToRoll) {
+    if (state.isRolling || indicesToRoll.length === 0) return;
+
+    state.isRolling = true;
+    state.rolling = Array(state.diceCount).fill(false);
+    for (const idx of indicesToRoll) {
+      state.rolling[idx] = true;
+      state.dice[idx] = randomDie();
+    }
+
+    renderDiceTray();
+    renderCalculation();
+
+    const flickerTimer = window.setInterval(() => {
+      for (const idx of indicesToRoll) {
+        const dieBtn = diceTrayEl.children[idx];
+        if (dieBtn) {
+          dieBtn.innerHTML = createDieSvg(randomDie());
+        }
+      }
+    }, 75);
+
+    window.setTimeout(() => {
+      window.clearInterval(flickerTimer);
+      for (const idx of indicesToRoll) {
+        const dieBtn = diceTrayEl.children[idx];
+        if (dieBtn) {
+          dieBtn.innerHTML = createDieSvg(state.dice[idx]);
+        }
+      }
+    }, FLICKER_STOP_MS);
+
+    window.setTimeout(() => {
+      state.rolling = Array(state.diceCount).fill(false);
+      state.isRolling = false;
+      renderDiceTray();
+      renderCalculation();
+    }, ROLL_DURATION_MS);
+  }
+
+  btnReroll.addEventListener("click", () => {
+    const indices = [];
+    for (let i = 0; i < state.diceCount; i += 1) {
+      if (!state.fixed[i]) indices.push(i);
+    }
+    if (indices.length === 0) return;
+    pushUndoSnapshot();
+    rollDice(indices);
+  });
+
+  btnUndo.addEventListener("click", () => {
+    if (state.isRolling || state.undoStack.length === 0) return;
+    const prev = state.undoStack.pop();
+    state.diceCount = prev.diceCount;
+    state.dice = prev.dice;
+    state.fixed = prev.fixed;
+    state.rolling = Array(state.diceCount).fill(false);
+    renderDiceTray();
+    renderCalculation();
+  });
+
+  btnNewHand.addEventListener("click", () => {
+    state.undoStack = [];
+    state.fixed = Array(state.diceCount).fill(false);
+    const allIndices = Array.from({ length: state.diceCount }, (_, i) => i);
+    rollDice(allIndices);
+  });
+
+  // Dice Count Modal
+  function openDiceCountModal() {
+    countOptionBtns.forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.dataset.count) === state.diceCount);
+    });
+    diceCountModalEl.classList.remove("hidden");
+  }
+
+  function closeDiceCountModal() {
+    diceCountModalEl.classList.add("hidden");
+  }
+
+  btnDiceCount.addEventListener("click", openDiceCountModal);
+  btnDiceCountCancel.addEventListener("click", closeDiceCountModal);
+
+  diceCountModalEl.addEventListener("click", (e) => {
+    if (e.target === diceCountModalEl) {
+      closeDiceCountModal();
+    }
+  });
+
+  countOptionBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextCount = Number(btn.dataset.count);
+      if (nextCount !== state.diceCount) {
+        const nextDice = [];
+        const nextFixed = [];
+        for (let i = 0; i < nextCount; i += 1) {
+          nextDice.push(i < state.dice.length ? state.dice[i] : randomDie());
+          nextFixed.push(i < state.fixed.length ? state.fixed[i] : false);
+        }
+        state.diceCount = nextCount;
+        state.dice = nextDice;
+        state.fixed = nextFixed;
+        state.rolling = Array(nextCount).fill(false);
+        state.undoStack = [];
+      }
+      closeDiceCountModal();
+      renderDiceTray();
+      renderCalculation();
+    });
+  });
+
+  // Enter Faces Modal
+  function openEnterFacesModal() {
+    state.modalCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+    modalSubtitleEl.textContent = `Set the count for each rolled die face (total ${state.diceCount} ${
+      state.diceCount === 1 ? "die" : "dice"
+    }).`;
+    renderModalFaces();
+    modalEl.classList.remove("hidden");
+  }
+
+  function closeEnterFacesModal() {
+    modalEl.classList.add("hidden");
+  }
+
+  function getModalTotal() {
+    return Object.values(state.modalCounts).reduce((sum, c) => sum + c, 0);
+  }
+
+  function renderModalFaces() {
+    const total = getModalTotal();
+    const targetCount = state.diceCount;
+    modalTotalBadgeEl.textContent = `${total} / ${targetCount}`;
+    btnModalApply.disabled = total !== targetCount;
+
+    modalFacesListEl.innerHTML = "";
+    for (let face = 1; face <= 6; face += 1) {
+      const count = state.modalCounts[face];
+      const row = document.createElement("div");
+      row.className = "modal-face-row";
+
+      const faceIcon = document.createElement("span");
+      faceIcon.className = "face-row-icon";
+      faceIcon.innerHTML = createDieSvg(face);
+      faceIcon.setAttribute("aria-label", `Face ${face}`);
+
+      const controls = document.createElement("div");
+      controls.className = "modal-face-controls";
+
+      const minusBtn = document.createElement("button");
+      minusBtn.type = "button";
+      minusBtn.className = "step-btn step-minus";
+      minusBtn.textContent = "−";
+      minusBtn.setAttribute("aria-label", `Decrease face ${face}`);
+      minusBtn.disabled = count <= 0;
+      minusBtn.addEventListener("click", () => {
+        if (state.modalCounts[face] > 0) {
+          state.modalCounts[face] -= 1;
+          renderModalFaces();
+        }
+      });
+
+      const countSpan = document.createElement("span");
+      countSpan.className = "modal-face-count";
+      countSpan.textContent = String(count);
+
+      const plusBtn = document.createElement("button");
+      plusBtn.type = "button";
+      plusBtn.className = "step-btn step-plus";
+      plusBtn.textContent = "+";
+      plusBtn.setAttribute("aria-label", `Increase face ${face}`);
+      plusBtn.disabled = total >= targetCount;
+      plusBtn.addEventListener("click", () => {
+        if (getModalTotal() < targetCount) {
+          state.modalCounts[face] += 1;
+          renderModalFaces();
+        }
+      });
+
+      controls.appendChild(minusBtn);
+      controls.appendChild(countSpan);
+      controls.appendChild(plusBtn);
+
+      row.appendChild(faceIcon);
+      row.appendChild(controls);
+      modalFacesListEl.appendChild(row);
+    }
+  }
+
+  btnEnterFaces.addEventListener("click", openEnterFacesModal);
+  btnModalCancel.addEventListener("click", closeEnterFacesModal);
+
+  modalEl.addEventListener("click", (e) => {
+    if (e.target === modalEl) {
+      closeEnterFacesModal();
+    }
+  });
+
+  btnModalApply.addEventListener("click", () => {
+    if (getModalTotal() !== state.diceCount) return;
+    const newDice = [];
+    for (let face = 1; face <= 6; face += 1) {
+      for (let i = 0; i < state.modalCounts[face]; i += 1) {
+        newDice.push(face);
+      }
+    }
+    state.dice = newDice;
+    state.fixed = Array(state.diceCount).fill(false);
+    closeEnterFacesModal();
+    renderDiceTray();
+    renderCalculation();
+  });
+
+  // Shared Inline Table Cell Renderer (Faces & Combos)
+  function createEditableCell(tableType, rowKey, statKey, value) {
+    const td = document.createElement("td");
+    const isEditing =
+      state.activeEdit &&
+      state.activeEdit.table === tableType &&
+      state.activeEdit.key === rowKey &&
+      state.activeEdit.stat === statKey;
+
+    if (isEditing) {
+      const editor = document.createElement("div");
+      editor.className = "inline-editor";
+
+      const minusBtn = document.createElement("button");
+      minusBtn.type = "button";
+      minusBtn.className = "step-btn step-minus";
+      minusBtn.textContent = "−";
+      minusBtn.setAttribute("aria-label", `Decrease ${statKey}`);
+      minusBtn.disabled = value <= STAT_MIN;
+      minusBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        adjustStat(tableType, rowKey, statKey, -1);
+      });
+
+      const valSpan = document.createElement("span");
+      valSpan.className = "inline-val";
+      valSpan.textContent = String(value);
+
+      const plusBtn = document.createElement("button");
+      plusBtn.type = "button";
+      plusBtn.className = "step-btn step-plus";
+      plusBtn.textContent = "+";
+      plusBtn.setAttribute("aria-label", `Increase ${statKey}`);
+      plusBtn.disabled = value >= STAT_MAX;
+      plusBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        adjustStat(tableType, rowKey, statKey, 1);
+      });
+
+      editor.appendChild(minusBtn);
+      editor.appendChild(valSpan);
+      editor.appendChild(plusBtn);
+      td.appendChild(editor);
+    } else {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "stat-cell-btn";
+      btn.textContent = String(value);
+      if (state.heatmapEnabled) {
+        const { bg, color } = getHeatmapColors(value);
+        btn.style.backgroundColor = bg;
+        btn.style.color = color;
+      }
+      btn.setAttribute("aria-label", `Edit ${rowKey} ${statKey}, value ${value}`);
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.activeEdit = { table: tableType, key: rowKey, stat: statKey };
+        if (tableType === "faces") renderFacesTable();
+        else renderCombosTable();
+      });
+      td.appendChild(btn);
+    }
+
+    return td;
+  }
+
+  function adjustStat(tableType, rowKey, statKey, delta) {
+    const targetObj = tableType === "faces" ? state.faces : state.combos;
+    const current = targetObj[rowKey][statKey];
+    const next = Math.min(STAT_MAX, Math.max(STAT_MIN, current + delta));
+    if (next === current) return;
+
+    targetObj[rowKey][statKey] = next;
+    if (tableType === "faces") {
+      saveTableState(STORAGE_KEYS.faces, state.faces);
+      renderFacesTable();
+    } else {
+      saveTableState(STORAGE_KEYS.combos, state.combos);
+      renderCombosTable();
+    }
+    renderCalculation();
+  }
+
+  function renderFacesTable() {
+    facesTbodyEl.innerHTML = "";
+    for (let face = 1; face <= 6; face += 1) {
+      const tr = document.createElement("tr");
+
+      const labelTd = document.createElement("td");
+      labelTd.className = "col-label";
+      const iconWrap = document.createElement("span");
+      iconWrap.className = "face-row-icon";
+      iconWrap.innerHTML = createDieSvg(face);
+      iconWrap.setAttribute("aria-label", `Face ${face}`);
+      labelTd.appendChild(iconWrap);
+      tr.appendChild(labelTd);
+
+      const rowStats = state.faces[face];
+      tr.appendChild(createEditableCell("faces", face, "strength", rowStats.strength));
+      tr.appendChild(createEditableCell("faces", face, "accuracy", rowStats.accuracy));
+      tr.appendChild(createEditableCell("faces", face, "gold", rowStats.gold));
+
+      facesTbodyEl.appendChild(tr);
+    }
+  }
+
+  function renderCombosTable() {
+    combosTbodyEl.innerHTML = "";
+    for (const comboName of COMBO_NAMES) {
+      const tr = document.createElement("tr");
+
+      const labelTd = document.createElement("td");
+      labelTd.className = "combo-name-cell";
+      labelTd.textContent = comboName;
+      tr.appendChild(labelTd);
+
+      const rowStats = state.combos[comboName];
+      tr.appendChild(createEditableCell("combos", comboName, "strength", rowStats.strength));
+      tr.appendChild(createEditableCell("combos", comboName, "accuracy", rowStats.accuracy));
+      tr.appendChild(createEditableCell("combos", comboName, "gold", rowStats.gold));
+
+      combosTbodyEl.appendChild(tr);
+    }
+  }
+
+  // Close active inline editor when tapping outside cells
+  document.addEventListener("click", () => {
+    if (!state.activeEdit) return;
+    const table = state.activeEdit.table;
+    state.activeEdit = null;
+    if (table === "faces") renderFacesTable();
+    if (table === "combos") renderCombosTable();
+  });
+
+  // Reset confirmation modal
+  function openConfirmResetModal(target) {
+    pendingResetTarget = target;
+    const label = target === "faces" ? "Faces" : "Combos";
+    confirmResetMsgEl.textContent = `Are you sure you want to reset all ${label} values to their defaults?`;
+    confirmResetModalEl.classList.remove("hidden");
+  }
+
+  function closeConfirmResetModal() {
+    pendingResetTarget = null;
+    confirmResetModalEl.classList.add("hidden");
+  }
+
+  btnConfirmCancel.addEventListener("click", closeConfirmResetModal);
+
+  confirmResetModalEl.addEventListener("click", (e) => {
+    if (e.target === confirmResetModalEl) {
+      closeConfirmResetModal();
+    }
+  });
+
+  btnConfirmOk.addEventListener("click", () => {
+    if (pendingResetTarget === "faces") {
+      state.faces = cloneDefaults(DEFAULT_FACES);
+      state.activeEdit = null;
+      saveTableState(STORAGE_KEYS.faces, state.faces);
+      renderFacesTable();
+      renderCalculation();
+    } else if (pendingResetTarget === "combos") {
+      state.combos = cloneDefaults(DEFAULT_COMBOS);
+      state.activeEdit = null;
+      saveTableState(STORAGE_KEYS.combos, state.combos);
+      renderCombosTable();
+      renderCalculation();
+    }
+    closeConfirmResetModal();
+  });
+
+  // Reset buttons
+  btnResetFaces.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openConfirmResetModal("faces");
+  });
+
+  btnResetCombos.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openConfirmResetModal("combos");
+  });
+
+  // Initial Render
+  renderDiceTray();
+  renderCalculation();
+  renderFacesTable();
+  renderCombosTable();
+})();

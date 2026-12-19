@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One Page Quest Treasurer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-top">
+        <button
+          id="btn-heatmap-toggle"
+          class="icon-toggle-btn active"
+          type="button"
+          aria-label="Toggle table color coding"
+          aria-pressed="true"
+          title="Toggle color coding"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="13.5" cy="6.5" r="1.2" fill="#ef4444" stroke="none"/>
+            <circle cx="17.5" cy="10.5" r="1.2" fill="#eab308" stroke="none"/>
+            <circle cx="8.5" cy="7.5" r="1.2" fill="#22c55e" stroke="none"/>
+            <circle cx="6.5" cy="12.5" r="1.2" fill="#3b82f6" stroke="none"/>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+          </svg>
+        </button>
+
+        <div class="brand-lockup">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none">
+              <!-- Subtle parchment scroll in background -->
+              <path d="M5 21.5C5 20.1 6.1 19 7.5 19H21.5c1.4 0 2.5 1.1 2.5 2.5V29c0 1.4-1.1 2.5-2.5 2.5H7.5C6.1 31.5 5 30.4 5 29v-7.5z" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/>
+              <path d="M8.5 23h7M8.5 26h9M8.5 29h6" stroke="#d97706" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>
+              <!-- Hero Quill Feather (matching reference silhouette with notches & nib) -->
+              <path d="M32.5 3.5C27 3.8 21.5 6.2 17 10.5c-1.5 1.4-2.8 3-3.9 4.7l2.1-.6-2.9 2c-.9 1.6-1.6 3.3-2.1 5.1l2-.4-2.3 1.7c-.2.7-.3 1.3-.4 2l3.1-1.3c2.8-.8 5.4-2.2 7.6-4.1l-2.3-.2 3.3-.8c1.5-1.4 2.8-3 3.9-4.8l-2.4-.1 3.3-.9c1.9-3.1 3-6.7 3-10.4z" fill="#fbbf24" stroke="#92400e" stroke-width="1.1" stroke-linejoin="round"/>
+              <!-- Curved central shaft (cutout/highlight) -->
+              <path d="M31 5C23.5 9 16.5 15.5 10.5 25" stroke="#fffbeb" stroke-width="1.3" stroke-linecap="round"/>
+              <!-- Collar band -->
+              <path d="M8.3 25.4l2.3 1.4" stroke="#92400e" stroke-width="1.8" stroke-linecap="round"/>
+              <!-- Fountain-style nib touching the scroll -->
+              <path d="M8.4 26.7L5.8 30.8l4.5-2.6-1.9-1.5z" fill="#f59e0b" stroke="#78350f" stroke-width="1.1" stroke-linejoin="round"/>
+              <circle cx="8.2" cy="28.3" r="0.65" fill="#78350f"/>
+            </svg>
+          </span>
+          <div class="brand-text">
+            <span class="brand-eyebrow">One Page Quest</span>
+            <h1 class="app-title">Treasurer</h1>
+          </div>
+        </div>
+
+        <button
+          id="btn-theme-toggle"
+          class="icon-toggle-btn"
+          type="button"
+          aria-label="Toggle light/dark theme"
+          title="Switch Light / Dark theme"
+        >
+          <span id="theme-icon" aria-hidden="true"></span>
+        </button>
+      </div>
+      <nav class="tab-bar" role="tablist" aria-label="Main Navigation">
+        <button
+          class="tab-btn active"
+          role="tab"
+          aria-selected="true"
+          aria-controls="tab-dice"
+          id="btn-tab-dice"
+          data-tab="dice"
+        >
+          Dice Rolls
+        </button>
+        <button
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tab-faces"
+          id="btn-tab-faces"
+          data-tab="faces"
+        >
+          Faces
+        </button>
+        <button
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tab-combos"
+          id="btn-tab-combos"
+          data-tab="combos"
+        >
+          Combos
+        </button>
+      </nav>
+    </header>
+
+    <main class="tab-content">
+      <!-- TAB 1: DICE ROLLS -->
+      <section
+        id="tab-dice"
+        class="tab-panel active"
+        role="tabpanel"
+        aria-labelledby="btn-tab-dice"
+      >
+        <div class="dice-section card">
+          <div class="section-header">
+            <span class="section-hint">Tap dice to fix / unfix</span>
+          </div>
+
+          <div id="dice-tray" class="dice-tray" aria-label="Dice">
+            <!-- Dice rendered by JS -->
+          </div>
+
+          <div class="dice-actions">
+            <button id="btn-reroll" class="btn btn-primary" type="button">
+              Reroll
+            </button>
+            <button id="btn-undo" class="btn btn-outline" type="button" disabled>
+              Undo
+            </button>
+          </div>
+
+          <div class="dice-actions">
+            <button id="btn-enter-faces" class="btn btn-outline" type="button">
+              Enter Faces
+            </button>
+            <button id="btn-dice-count" class="btn btn-outline" type="button">
+              Dice: 5
+            </button>
+          </div>
+        </div>
+
+        <!-- AUTO CALCULATION PANEL -->
+        <div class="calc-section card" aria-live="polite">
+          <div class="calc-header">
+            <span class="calc-label">Power Calculation</span>
+            <span id="combo-badge" class="combo-badge hidden"></span>
+          </div>
+          <div id="calc-output" class="calc-output">
+            <p class="calc-warning">Select dice to form an exact combination.</p>
+          </div>
+          <div id="calc-gold-row" class="calc-gold-row hidden"></div>
+        </div>
+
+        <button id="btn-new-hand" class="btn btn-secondary btn-full new-hand-btn" type="button">
+          New Hand
+        </button>
+      </section>
+
+      <!-- TAB 2: FACES -->
+      <section
+        id="tab-faces"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="btn-tab-faces"
+        hidden
+      >
+        <div class="table-card card">
+          <div class="table-scroll">
+            <table class="stat-table" id="faces-table" aria-label="Faces Values">
+              <thead>
+                <tr>
+                  <th class="col-label" aria-label="Die Face"></th>
+                  <th class="col-stat" aria-label="Strength" title="Strength">
+                    <span class="header-icon" data-icon="strength"></span>
+                  </th>
+                  <th class="col-stat" aria-label="Accuracy" title="Accuracy">
+                    <span class="header-icon" data-icon="accuracy"></span>
+                  </th>
+                  <th class="col-stat" aria-label="Gold" title="Gold">
+                    <span class="header-icon" data-icon="gold"></span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="faces-tbody">
+                <!-- Rows 1-6 rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span class="table-hint">Tap any number to edit (0–20)</span>
+            <button id="btn-reset-faces" class="btn-link" type="button">Reset defaults</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: COMBOS -->
+      <section
+        id="tab-combos"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="btn-tab-combos"
+        hidden
+      >
+        <div class="table-card card">
+          <div class="table-scroll">
+            <table class="stat-table" id="combos-table" aria-label="Combos Values">
+              <thead>
+                <tr>
+                  <th class="col-label" aria-label="Combination"></th>
+                  <th class="col-stat" aria-label="Strength" title="Strength">
+                    <span class="header-icon" data-icon="strength"></span>
+                  </th>
+                  <th class="col-stat" aria-label="Accuracy" title="Accuracy">
+                    <span class="header-icon" data-icon="accuracy"></span>
+                  </th>
+                  <th class="col-stat" aria-label="Gold" title="Gold">
+                    <span class="header-icon" data-icon="gold"></span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="combos-tbody">
+                <!-- Combo rows rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span class="table-hint">Tap any number to edit (0–20)</span>
+            <button id="btn-reset-combos" class="btn-link" type="button">Reset defaults</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ENTER FACES MODAL -->
+  <div
+    id="enter-faces-modal"
+    class="modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title">Enter Faces</h2>
+        <span id="modal-total-badge" class="badge">0 / 5</span>
+      </div>
+      <p class="modal-subtitle">Set the count for each rolled die face (total 5 dice).</p>
+
+      <div id="modal-faces-list" class="modal-faces-list">
+        <!-- 6 rows rendered by JS -->
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-modal-cancel" class="btn btn-outline" type="button">Cancel</button>
+        <button id="btn-modal-apply" class="btn btn-primary" type="button" disabled>
+          Apply Roll
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DICE COUNT MODAL -->
+  <div
+    id="dice-count-modal"
+    class="modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="dice-count-title"
+  >
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <h2 id="dice-count-title" class="modal-title">Number of Dice</h2>
+      </div>
+      <p class="modal-subtitle">Choose how many dice to roll (default: 5).</p>
+      <div id="dice-count-options" class="dice-count-options">
+        <button type="button" class="btn btn-outline count-option-btn" data-count="1">1</button>
+        <button type="button" class="btn btn-outline count-option-btn" data-count="2">2</button>
+        <button type="button" class="btn btn-outline count-option-btn" data-count="3">3</button>
+        <button type="button" class="btn btn-outline count-option-btn" data-count="4">4</button>
+        <button type="button" class="btn btn-outline count-option-btn" data-count="5">5</button>
+      </div>
+      <button id="btn-dice-count-cancel" class="btn btn-outline btn-full" type="button">
+        Cancel
+      </button>
+    </div>
+  </div>
+
+  <!-- CONFIRM RESET MODAL -->
+  <div
+    id="confirm-reset-modal"
+    class="modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="confirm-reset-title"
+  >
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <h2 id="confirm-reset-title" class="modal-title">Reset to Defaults?</h2>
+      </div>
+      <p id="confirm-reset-message" class="modal-subtitle">
+        Are you sure you want to reset all values to their defaults?
+      </p>
+      <div class="modal-actions">
+        <button id="btn-confirm-cancel" class="btn btn-outline" type="button">Cancel</button>
+        <button id="btn-confirm-ok" class="btn btn-danger" type="button">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    Unofficial fan-made companion app for <em>One Page Quest</em>. Not affiliated with or endorsed by the designer or publisher.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
