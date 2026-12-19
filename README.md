@@ -42,8 +42,6 @@ It rolls your dice, detects the combination you fix, and calculates **Power** an
 
 - Works **offline** after the first visit.
 
-
-
 ## Install on your phone (recommended)
 
 ### Android
@@ -60,8 +58,6 @@ It rolls your dice, detects the combination you fix, and calculates **Power** an
 3. Scroll down and tap **Add to Home Screen**.
 4. Confirm the name and tap **Add** in the top-right corner.
 
-
-
 ## Updates
 
 The app updates itself in the background. After a new version has been published, **close and reopen** the app once (sometimes twice) to see it.
@@ -70,4 +66,4 @@ The app updates itself in the background. After a new version has been published
 
 ## Disclaimer
 
-*One Page Quest* and its rules belong to their respective owners. This is a non-commercial fan project and does not replace the game.
+This is an unofficial, fan-made companion app for *One Page Quest*. It is not affiliated with, endorsed by, or sponsored by the game's designer or publisher. All code and icons in this repository are original. *One Page Quest* and its rules belong to their respective owners. T

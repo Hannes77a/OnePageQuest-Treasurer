@@ -163,6 +163,7 @@
     diceCount: 5,
     dice: [randomDie(), randomDie(), randomDie(), randomDie(), randomDie()],
     fixed: [false, false, false, false, false],
+    lockedOrder: [], // values of fixed dice in the order they were fixed
     rolling: [false, false, false, false, false],
     isRolling: false,
     heatmapEnabled: true,
@@ -173,6 +174,17 @@
     activeEdit: null,
     modalSelection: [],
   };
+
+  // Layout: unfixed dice sorted ascending on the left,
+  // fixed dice on the right (first fixed die = rightmost position, next one directly left of it, ...)
+  function applyLayout(freeValues, lockedInFixOrder) {
+    const free = [...freeValues].sort((a, b) => a - b);
+    const locked = [...lockedInFixOrder];
+    state.dice = [...free, ...[...locked].reverse()];
+    state.fixed = [...free.map(() => false), ...locked.map(() => true)];
+    state.lockedOrder = locked;
+  }
+  applyLayout(state.dice, []);
 
   // DOM Elements
   const btnHeatmapToggle = document.getElementById("btn-heatmap-toggle");
@@ -449,7 +461,20 @@
 
       btn.addEventListener("click", () => {
         if (state.isRolling) return;
-        state.fixed[idx] = !state.fixed[idx];
+        const locked = [...state.lockedOrder];
+        let free;
+        if (state.fixed[idx]) {
+          // Unfix: it goes back to the sorted free dice
+          const k = state.dice.length - 1 - idx; // index in fix order
+          const [value] = locked.splice(k, 1);
+          free = state.dice.filter((_, i) => !state.fixed[i]);
+          free.push(value);
+        } else {
+          // Fix: it moves to the next free slot from the right
+          locked.push(state.dice[idx]);
+          free = state.dice.filter((_, i) => !state.fixed[i] && i !== idx);
+        }
+        applyLayout(free, locked);
         renderDiceTray();
         renderCalculation();
       });
@@ -503,6 +528,7 @@
       diceCount: state.diceCount,
       dice: [...state.dice],
       fixed: [...state.fixed],
+      lockedOrder: [...state.lockedOrder],
     });
     if (state.undoStack.length > 20) {
       state.undoStack.shift();
@@ -515,10 +541,12 @@
 
     state.isRolling = true;
     state.rolling = Array(state.diceCount).fill(false);
-    for (const idx of indicesToRoll) {
+    // Rolled dice are placed in ascending order from left to right
+    const rolled = indicesToRoll.map(() => randomDie()).sort((a, b) => a - b);
+    indicesToRoll.forEach((idx, i) => {
       state.rolling[idx] = true;
-      state.dice[idx] = randomDie();
-    }
+      state.dice[idx] = rolled[i];
+    });
 
     renderDiceTray();
     renderCalculation();
@@ -566,6 +594,7 @@
     state.diceCount = prev.diceCount;
     state.dice = prev.dice;
     state.fixed = prev.fixed;
+    state.lockedOrder = prev.lockedOrder;
     state.rolling = Array(state.diceCount).fill(false);
     renderDiceTray();
     renderCalculation();
@@ -574,6 +603,7 @@
   btnNewHand.addEventListener("click", () => {
     state.undoStack = [];
     state.fixed = Array(state.diceCount).fill(false);
+    state.lockedOrder = [];
     const allIndices = Array.from({ length: state.diceCount }, (_, i) => i);
     rollDice(allIndices);
   });
@@ -603,15 +633,12 @@
     btn.addEventListener("click", () => {
       const nextCount = Number(btn.dataset.count);
       if (nextCount !== state.diceCount) {
-        const nextDice = [];
-        const nextFixed = [];
-        for (let i = 0; i < nextCount; i += 1) {
-          nextDice.push(i < state.dice.length ? state.dice[i] : randomDie());
-          nextFixed.push(i < state.fixed.length ? state.fixed[i] : false);
-        }
+        const locked = state.lockedOrder.slice(0, nextCount);
+        const freeCount = nextCount - locked.length;
+        const free = state.dice.filter((_, i) => !state.fixed[i]).slice(0, freeCount);
+        while (free.length < freeCount) free.push(randomDie());
         state.diceCount = nextCount;
-        state.dice = nextDice;
-        state.fixed = nextFixed;
+        applyLayout(free, locked);
         state.rolling = Array(nextCount).fill(false);
         state.undoStack = [];
       }
@@ -689,8 +716,7 @@
   btnModalApply.addEventListener("click", () => {
     if (state.modalSelection.length !== state.diceCount) return;
     pushUndoSnapshot();
-    state.dice = [...state.modalSelection];
-    state.fixed = Array(state.diceCount).fill(false);
+    applyLayout(state.modalSelection, []);
     closeEnterFacesModal();
     renderDiceTray();
     renderCalculation();
