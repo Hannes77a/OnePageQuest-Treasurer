@@ -124,6 +124,9 @@
     </header>
 
     <main class="tab-content">
+      <!-- The dice tray moves in here while the Faces / Combos tabs are open -->
+      <div id="tray-card-other" class="dice-section card tray-card-other" hidden></div>
+
       <!-- TAB 1: DICE ROLLS -->
       <section
         id="tab-dice"
@@ -132,12 +135,14 @@
         aria-labelledby="btn-tab-dice"
       >
         <div class="dice-section card">
-          <div class="section-header">
-            <span class="section-hint" data-i18n="diceHint">Tap dice to fix / unfix</span>
+          <div id="tray-slot-dice">
+            <div id="dice-tray" class="dice-tray" aria-label="Dice" data-i18n-aria="diceTrayAria">
+              <!-- Dice rendered by JS -->
+            </div>
           </div>
 
-          <div id="dice-tray" class="dice-tray" aria-label="Dice" data-i18n-aria="diceTrayAria">
-            <!-- Dice rendered by JS -->
+          <div class="section-header dice-hint-row">
+            <span class="section-hint" data-i18n="diceHint">Tap dice to fix / unfix</span>
           </div>
 
           <div class="dice-actions">

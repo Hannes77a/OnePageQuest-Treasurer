@@ -268,6 +268,9 @@
   const btnGoldCancel = document.getElementById("btn-gold-cancel");
   const keypadDigitBtns = document.querySelectorAll(".keypad-btn[data-digit]");
 
+  const traySlotDice = document.getElementById("tray-slot-dice");
+  const trayCardOther = document.getElementById("tray-card-other");
+
   const btnLang = document.getElementById("btn-lang");
   const langModalEl = document.getElementById("lang-modal");
   const langOptionBtns = document.querySelectorAll(".lang-option-btn");
@@ -397,8 +400,7 @@
     }
 
     const bg = `hsl(${h}, ${s}%, ${l}%)`;
-    const color = l >= 40 ? "#0f172a" : "#ffffff";
-    return { bg, color };
+    return { bg, color: "#ffffff" };
   }
 
   // Render header SVG icons
@@ -424,6 +426,19 @@
       const isTarget = name === tabName;
       panel.classList.toggle("active", isTarget);
       panel.hidden = !isTarget;
+    });
+
+    // Show the dice at the top of every tab (read-only outside the Dice tab)
+    const onDice = tabName === "dice";
+    if (onDice) {
+      traySlotDice.appendChild(diceTrayEl);
+    } else {
+      trayCardOther.appendChild(diceTrayEl);
+    }
+    trayCardOther.hidden = onDice;
+    diceTrayEl.classList.toggle("readonly", !onDice);
+    diceTrayEl.querySelectorAll(".die-btn").forEach((b) => {
+      b.tabIndex = onDice ? 0 : -1;
     });
 
     if (tabName === "faces") renderFacesTable();
@@ -514,6 +529,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "die-btn";
+      btn.tabIndex = state.activeTab === "dice" ? 0 : -1;
       if (isFixed) btn.classList.add("fixed");
       if (isRolling) {
         btn.classList.add("rolling");
@@ -523,7 +539,7 @@
       btn.innerHTML = createDieSvg(value);
 
       btn.addEventListener("click", () => {
-        if (state.isRolling) return;
+        if (state.isRolling || state.activeTab !== "dice") return;
         // Toggle fixed state of the tapped die; both groups re-sort themselves
         const locked = state.dice.filter((_, i) => state.fixed[i] && i !== idx);
         const free = state.dice.filter((_, i) => !state.fixed[i] && i !== idx);
@@ -828,6 +844,7 @@
         const { bg, color } = getHeatmapColors(value);
         btn.style.backgroundColor = bg;
         btn.style.color = color;
+        btn.style.textShadow = "0 1px 2px rgba(0, 0, 0, 0.55)";
       }
       const rowLabel = tableType === "combos" ? comboLabel(rowKey) : t("faceAria", rowKey);
       btn.setAttribute("aria-label", t("editAria", rowLabel, t(`stat_${statKey}`), value));
