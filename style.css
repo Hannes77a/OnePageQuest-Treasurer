@@ -849,6 +849,146 @@ body {
   }
 }
 
+/* Gold purse */
+.gold-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.gold-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.gold-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.gold-value {
+  font-size: 2.4rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--gold-row-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.gold-buttons {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.gold-btn {
+  appearance: none;
+  border: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  font-size: 2.6rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 4px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+  transition: transform 0.1s ease;
+}
+
+.gold-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.gold-plus {
+  background: var(--success);
+}
+
+.gold-minus {
+  background: var(--danger);
+}
+
+/* Gold number pad */
+.gold-pad-display {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  text-align: center;
+  font-size: 2.6rem;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.gold-pad-display.plus {
+  color: var(--success);
+}
+
+.gold-pad-display.minus {
+  color: var(--danger);
+}
+
+.gold-pad-preview {
+  margin: 8px 0 14px;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.gold-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.keypad-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  min-height: 64px;
+  border-radius: var(--radius-sm);
+  font-size: 1.7rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.keypad-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.keypad-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.keypad-enter {
+  background: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+}
+
+.keypad-enter:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* Language modal */
 .lang-options {
   display: grid;

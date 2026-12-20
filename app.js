@@ -196,6 +196,7 @@
     // { table: 'faces' | 'combos', key: string | number, stat: 'strength' | 'accuracy' | 'gold' } | null
     activeEdit: null,
     modalSelection: [],
+    gold: 0, // manual gold purse
   };
 
   // Layout: unfixed dice sorted ascending on the left,
@@ -253,6 +254,19 @@
   const btnConfirmCancel = document.getElementById("btn-confirm-cancel");
   const btnConfirmOk = document.getElementById("btn-confirm-ok");
   let pendingResetTarget = null;
+
+  const goldValueEl = document.getElementById("gold-value");
+  const btnGoldPlus = document.getElementById("btn-gold-plus");
+  const btnGoldMinus = document.getElementById("btn-gold-minus");
+  const goldModalEl = document.getElementById("gold-modal");
+  const goldModalTitleEl = document.getElementById("gold-modal-title");
+  const goldPadDisplayEl = document.getElementById("gold-pad-display");
+  const goldPadAmountEl = document.getElementById("gold-pad-amount");
+  const goldPadPreviewEl = document.getElementById("gold-pad-preview");
+  const btnGoldEnter = document.getElementById("btn-gold-enter");
+  const btnGoldDelete = document.getElementById("btn-gold-delete");
+  const btnGoldCancel = document.getElementById("btn-gold-cancel");
+  const keypadDigitBtns = document.querySelectorAll(".keypad-btn[data-digit]");
 
   const btnLang = document.getElementById("btn-lang");
   const langModalEl = document.getElementById("lang-modal");
@@ -1019,6 +1033,84 @@
     });
   });
 
+  // Gold purse (completely manual, independent of the dice calculation)
+  const MAX_GOLD = 99999;
+  const MAX_PAD_DIGITS = 5;
+  let goldPadMode = "plus"; // "plus" | "minus"
+  let goldPadDigits = "";
+
+  function renderGold() {
+    goldValueEl.textContent = String(state.gold);
+  }
+
+  function updateGoldPad() {
+    const amount = goldPadDigits === "" ? 0 : Number(goldPadDigits);
+    const isPlus = goldPadMode === "plus";
+    goldPadAmountEl.textContent = (isPlus ? "+" : "\u2212") + (goldPadDigits === "" ? "0" : goldPadDigits);
+    goldPadDisplayEl.classList.toggle("plus", isPlus);
+    goldPadDisplayEl.classList.toggle("minus", !isPlus);
+    const result = isPlus
+      ? Math.min(MAX_GOLD, state.gold + amount)
+      : Math.max(0, state.gold - amount);
+    goldPadPreviewEl.textContent = `${state.gold} ${isPlus ? "+" : "\u2212"} ${amount} = ${result}`;
+    btnGoldEnter.disabled = amount === 0;
+  }
+
+  function openGoldModal(mode) {
+    goldPadMode = mode;
+    goldPadDigits = "";
+    goldModalTitleEl.textContent = t(mode === "plus" ? "goldAddTitle" : "goldSubTitle");
+    updateGoldPad();
+    goldModalEl.classList.remove("hidden");
+  }
+
+  function closeGoldModal() {
+    goldModalEl.classList.add("hidden");
+  }
+
+  function goldPadPress(digit) {
+    if (goldPadDigits === "0") goldPadDigits = "";
+    if (goldPadDigits.length >= MAX_PAD_DIGITS) return;
+    goldPadDigits += digit;
+    updateGoldPad();
+  }
+
+  function goldPadDelete() {
+    goldPadDigits = goldPadDigits.slice(0, -1);
+    updateGoldPad();
+  }
+
+  function goldPadEnter() {
+    const amount = goldPadDigits === "" ? 0 : Number(goldPadDigits);
+    if (amount === 0) return;
+    state.gold =
+      goldPadMode === "plus"
+        ? Math.min(MAX_GOLD, state.gold + amount)
+        : Math.max(0, state.gold - amount);
+    renderGold();
+    saveGame();
+    closeGoldModal();
+  }
+
+  btnGoldPlus.addEventListener("click", () => openGoldModal("plus"));
+  btnGoldMinus.addEventListener("click", () => openGoldModal("minus"));
+  keypadDigitBtns.forEach((btn) => {
+    btn.addEventListener("click", () => goldPadPress(btn.dataset.digit));
+  });
+  btnGoldDelete.addEventListener("click", goldPadDelete);
+  btnGoldEnter.addEventListener("click", goldPadEnter);
+  btnGoldCancel.addEventListener("click", closeGoldModal);
+  goldModalEl.addEventListener("click", (e) => {
+    if (e.target === goldModalEl) closeGoldModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (goldModalEl.classList.contains("hidden")) return;
+    if (/^[0-9]$/.test(e.key)) goldPadPress(e.key);
+    else if (e.key === "Backspace") goldPadDelete();
+    else if (e.key === "Enter") goldPadEnter();
+    else if (e.key === "Escape") closeGoldModal();
+  });
+
   // Save game / continue last game
   function saveGame() {
     try {
@@ -1029,6 +1121,7 @@
           dice: state.dice,
           fixed: state.fixed,
           undoStack: state.undoStack,
+          gold: state.gold,
         })
       );
     } catch {
@@ -1060,7 +1153,9 @@
       const undoStack = Array.isArray(parsed.undoStack)
         ? parsed.undoStack.filter(isValidHand).slice(-20)
         : [];
-      return { ...parsed, undoStack };
+      const gold =
+        Number.isInteger(parsed.gold) && parsed.gold >= 0 ? Math.min(parsed.gold, MAX_GOLD) : 0;
+      return { ...parsed, undoStack, gold };
     } catch {
       return null;
     }
@@ -1073,6 +1168,8 @@
       saved.dice.filter((_, i) => saved.fixed[i])
     );
     state.undoStack = saved.undoStack;
+    state.gold = saved.gold || 0;
+    renderGold();
     state.rolling = Array(state.diceCount).fill(false);
     renderDiceTray();
     renderCalculation();
@@ -1081,6 +1178,8 @@
   function startNewGame(count) {
     state.diceCount = count;
     state.undoStack = [];
+    state.gold = 0;
+    renderGold();
     applyLayout(Array.from({ length: count }, randomDie), []);
     state.rolling = Array(count).fill(false);
     renderDiceTray();
@@ -1127,6 +1226,7 @@
 
   // Initial Render
   applyI18n();
+  renderGold();
   renderDiceTray();
   renderCalculation();
   renderFacesTable();

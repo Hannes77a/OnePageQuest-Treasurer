@@ -171,6 +171,30 @@
           <div id="calc-gold-row" class="calc-gold-row hidden"></div>
         </div>
 
+        <!-- GOLD PURSE (fully manual) -->
+        <div class="gold-section card">
+          <div class="gold-info">
+            <span class="gold-label" data-i18n="goldLabel">Gold</span>
+            <span id="gold-value" class="gold-value">0</span>
+          </div>
+          <div class="gold-buttons">
+            <button
+              id="btn-gold-plus"
+              class="gold-btn gold-plus"
+              type="button"
+              aria-label="Add Gold"
+              data-i18n-aria="goldAddTitle"
+            >+</button>
+            <button
+              id="btn-gold-minus"
+              class="gold-btn gold-minus"
+              type="button"
+              aria-label="Subtract Gold"
+              data-i18n-aria="goldSubTitle"
+            >&minus;</button>
+          </div>
+        </div>
+
         <button id="btn-new-hand" data-i18n="newHand" class="btn btn-secondary btn-full new-hand-btn" type="button">
           New Hand
         </button>
@@ -334,6 +358,40 @@
     </div>
   </div>
 
+  <!-- GOLD NUMBER PAD MODAL -->
+  <div
+    id="gold-modal"
+    class="modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="gold-modal-title"
+  >
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <h2 id="gold-modal-title" class="modal-title">Add Gold</h2>
+      </div>
+      <div id="gold-pad-display" class="gold-pad-display">
+        <span id="gold-pad-amount">0</span>
+      </div>
+      <p id="gold-pad-preview" class="gold-pad-preview"></p>
+      <div class="gold-keypad">
+        <button type="button" class="keypad-btn" data-digit="1">1</button>
+        <button type="button" class="keypad-btn" data-digit="2">2</button>
+        <button type="button" class="keypad-btn" data-digit="3">3</button>
+        <button type="button" class="keypad-btn" data-digit="4">4</button>
+        <button type="button" class="keypad-btn" data-digit="5">5</button>
+        <button type="button" class="keypad-btn" data-digit="6">6</button>
+        <button type="button" class="keypad-btn" data-digit="7">7</button>
+        <button type="button" class="keypad-btn" data-digit="8">8</button>
+        <button type="button" class="keypad-btn" data-digit="9">9</button>
+        <button id="btn-gold-delete" type="button" class="keypad-btn keypad-delete" aria-label="Delete last digit" data-i18n-aria="goldDeleteAria">&#9003;</button>
+        <button type="button" class="keypad-btn" data-digit="0">0</button>
+        <button id="btn-gold-enter" type="button" class="keypad-btn keypad-enter" aria-label="Confirm" data-i18n-aria="goldEnterAria" disabled>&#10003;</button>
+      </div>
+      <button id="btn-gold-cancel" class="btn btn-outline btn-full" type="button" data-i18n="cancel">Cancel</button>
+    </div>
+  </div>
+
   <!-- LANGUAGE MODAL -->
   <div
     id="lang-modal"
@@ -370,7 +428,7 @@
       </div>
       <p class="modal-subtitle" data-i18n="startSubtitle">Continue your last game or start a new one?</p>
       <div id="start-preview" class="start-preview" aria-hidden="true"></div>
-      <p class="modal-subtitle start-note" data-i18n="startNote">A new game also resets all Faces and Combos values to their defaults.</p>
+      <p class="modal-subtitle start-note" data-i18n="startNote">A new game also resets Gold to 0 and all Faces and Combos values to their defaults.</p>
       <div class="modal-actions">
         <button id="btn-start-new" class="btn btn-outline" type="button" data-i18n="startNew">New Game</button>
         <button id="btn-start-continue" class="btn btn-primary" type="button" data-i18n="startContinue">Continue</button>
