@@ -162,6 +162,12 @@
               Dice: 5
             </button>
           </div>
+
+          <div class="dice-actions dice-actions-single">
+            <button id="btn-whatif" data-i18n="whatIf" class="btn btn-outline" type="button">
+              What if? (Combination)
+            </button>
+          </div>
         </div>
 
         <!-- AUTO CALCULATION PANEL -->
@@ -360,6 +366,40 @@
         <button id="btn-confirm-cancel" data-i18n="cancel" class="btn btn-outline" type="button">Cancel</button>
         <button id="btn-confirm-ok" data-i18n="resetBtn" class="btn btn-danger" type="button">Reset</button>
       </div>
+    </div>
+  </div>
+
+  <!-- WHAT-IF MODAL -->
+  <div
+    id="whatif-modal"
+    class="modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="whatif-title"
+  >
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <h2 id="whatif-title" class="modal-title" data-i18n="whatIfTitle">What if?</h2>
+        <span id="whatif-count-badge" class="badge">0 / 5</span>
+      </div>
+      <p id="whatif-subtitle" class="modal-subtitle"></p>
+
+      <div id="whatif-faces-list" class="modal-pick-grid" aria-label="Available faces" data-i18n-aria="availableFacesAria"></div>
+
+      <hr class="modal-divider" />
+
+      <div id="whatif-selected-list" class="modal-selected" aria-label="Selected dice" data-i18n-aria="selectedDiceAria"></div>
+
+      <div class="whatif-result" aria-live="polite">
+        <div class="calc-header">
+          <span class="calc-label" data-i18n="calcLabel">Power Calculation</span>
+          <span id="whatif-combo-badge" class="combo-badge hidden"></span>
+        </div>
+        <div id="whatif-output" class="calc-output"></div>
+        <div id="whatif-gold-row" class="calc-gold-row hidden"></div>
+      </div>
+
+      <button id="btn-whatif-close" class="btn btn-outline btn-full" type="button" data-i18n="close">Close</button>
     </div>
   </div>
 

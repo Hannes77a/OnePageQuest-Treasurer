@@ -268,6 +268,17 @@
   const btnGoldCancel = document.getElementById("btn-gold-cancel");
   const keypadDigitBtns = document.querySelectorAll(".keypad-btn[data-digit]");
 
+  const btnWhatIf = document.getElementById("btn-whatif");
+  const whatIfModalEl = document.getElementById("whatif-modal");
+  const whatIfSubtitleEl = document.getElementById("whatif-subtitle");
+  const whatIfCountBadgeEl = document.getElementById("whatif-count-badge");
+  const whatIfFacesListEl = document.getElementById("whatif-faces-list");
+  const whatIfSelectedListEl = document.getElementById("whatif-selected-list");
+  const whatIfOutputEl = document.getElementById("whatif-output");
+  const whatIfBadgeEl = document.getElementById("whatif-combo-badge");
+  const whatIfGoldRowEl = document.getElementById("whatif-gold-row");
+  const btnWhatIfClose = document.getElementById("btn-whatif-close");
+
   const traySlotDice = document.getElementById("tray-slot-dice");
   const trayCardOther = document.getElementById("tray-card-other");
 
@@ -428,7 +439,7 @@
       panel.hidden = !isTarget;
     });
 
-    // Show the dice at the top of every tab (read-only outside the Dice tab)
+    // Show the dice at the top of every tab (tappable everywhere)
     const onDice = tabName === "dice";
     if (onDice) {
       traySlotDice.appendChild(diceTrayEl);
@@ -436,10 +447,6 @@
       trayCardOther.appendChild(diceTrayEl);
     }
     trayCardOther.hidden = onDice;
-    diceTrayEl.classList.toggle("readonly", !onDice);
-    diceTrayEl.querySelectorAll(".die-btn").forEach((b) => {
-      b.tabIndex = onDice ? 0 : -1;
-    });
 
     if (tabName === "faces") renderFacesTable();
     if (tabName === "combos") renderCombosTable();
@@ -510,6 +517,7 @@
 
     return {
       finalStrength,
+      rawStrength,
       totalAccuracy,
       totalGold,
       score,
@@ -529,7 +537,6 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "die-btn";
-      btn.tabIndex = state.activeTab === "dice" ? 0 : -1;
       if (isFixed) btn.classList.add("fixed");
       if (isRolling) {
         btn.classList.add("rolling");
@@ -539,7 +546,7 @@
       btn.innerHTML = createDieSvg(value);
 
       btn.addEventListener("click", () => {
-        if (state.isRolling || state.activeTab !== "dice") return;
+        if (state.isRolling) return;
         // Toggle fixed state of the tapped die; both groups re-sort themselves
         const locked = state.dice.filter((_, i) => state.fixed[i] && i !== idx);
         const free = state.dice.filter((_, i) => !state.fixed[i] && i !== idx);
@@ -562,36 +569,44 @@
     btnDiceCount.disabled = state.isRolling;
   }
 
-  function renderCalculation() {
-    const fixedDice = state.dice.filter((_, idx) => state.fixed[idx]);
+  // Renders the power calculation for a set of dice into the given elements
+  function renderCalcInto(fixedDice, outputEl, badgeEl, goldRowEl) {
     const comboName = detectExactCombo(fixedDice);
 
     if (!comboName) {
-      comboBadgeEl.classList.add("hidden");
-      comboBadgeEl.textContent = "";
-      calcGoldRowEl.classList.add("hidden");
-      calcGoldRowEl.textContent = "";
-      calcOutputEl.innerHTML = `<p class="calc-warning">${t("calcWarning")}</p>`;
+      badgeEl.classList.add("hidden");
+      badgeEl.textContent = "";
+      goldRowEl.classList.add("hidden");
+      goldRowEl.textContent = "";
+      outputEl.innerHTML = `<p class="calc-warning">${t("calcWarning")}</p>`;
       return;
     }
 
-    const { finalStrength, totalAccuracy, totalGold, score } = calculatePower(
+    const { finalStrength, rawStrength, totalAccuracy, totalGold, score } = calculatePower(
       fixedDice,
       comboName
     );
 
-    comboBadgeEl.textContent = comboLabel(comboName);
-    comboBadgeEl.classList.remove("hidden");
+    badgeEl.textContent = comboLabel(comboName);
+    badgeEl.classList.remove("hidden");
 
-    calcOutputEl.innerHTML = `
+    // Above 20 the strength is rounded down to tens: show the sum before rounding in brackets
+    const strengthText = rawStrength > 20 ? `${finalStrength} (${rawStrength})` : String(finalStrength);
+
+    outputEl.innerHTML = `
       <p class="calc-formula">
-        <span>${t("formula", finalStrength, totalAccuracy)}</span>
+        <span>${t("formula", strengthText, totalAccuracy)}</span>
         <span class="power-score-highlight">${score}</span>
       </p>
     `;
 
-    calcGoldRowEl.textContent = t("goldEarned", totalGold);
-    calcGoldRowEl.classList.remove("hidden");
+    goldRowEl.textContent = t("goldEarned", totalGold);
+    goldRowEl.classList.remove("hidden");
+  }
+
+  function renderCalculation() {
+    const fixedDice = state.dice.filter((_, idx) => state.fixed[idx]);
+    renderCalcInto(fixedDice, calcOutputEl, comboBadgeEl, calcGoldRowEl);
   }
 
   function pushUndoSnapshot() {
@@ -1007,6 +1022,60 @@
       navigator.serviceWorker.register("sw.js").catch(() => {});
     });
   }
+
+  // What-if: try a combination without touching the real dice
+  let whatIfSelection = [];
+
+  function renderWhatIf() {
+    const max = state.diceCount;
+    const isFull = whatIfSelection.length >= max;
+    whatIfCountBadgeEl.textContent = `${whatIfSelection.length} / ${max}`;
+
+    whatIfFacesListEl.innerHTML = "";
+    for (let face = 1; face <= 6; face += 1) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "modal-die-btn";
+      btn.innerHTML = createDieSvg(face);
+      btn.disabled = isFull;
+      btn.setAttribute("aria-label", t("addFaceAria", face));
+      btn.addEventListener("click", () => {
+        if (whatIfSelection.length < max) {
+          whatIfSelection.push(face);
+          whatIfSelection.sort((a, b) => a - b);
+          renderWhatIf();
+        }
+      });
+      whatIfFacesListEl.appendChild(btn);
+    }
+
+    whatIfSelectedListEl.innerHTML = "";
+    whatIfSelection.forEach((face, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "modal-die-btn selected";
+      btn.innerHTML = createDieSvg(face);
+      btn.setAttribute("aria-label", t("removeFaceAria", face));
+      btn.addEventListener("click", () => {
+        whatIfSelection.splice(idx, 1);
+        renderWhatIf();
+      });
+      whatIfSelectedListEl.appendChild(btn);
+    });
+
+    renderCalcInto(whatIfSelection, whatIfOutputEl, whatIfBadgeEl, whatIfGoldRowEl);
+  }
+
+  btnWhatIf.addEventListener("click", () => {
+    whatIfSelection = [];
+    whatIfSubtitleEl.textContent = t("whatIfHint", state.diceCount);
+    renderWhatIf();
+    whatIfModalEl.classList.remove("hidden");
+  });
+  btnWhatIfClose.addEventListener("click", () => whatIfModalEl.classList.add("hidden"));
+  whatIfModalEl.addEventListener("click", (e) => {
+    if (e.target === whatIfModalEl) whatIfModalEl.classList.add("hidden");
+  });
 
   // Language selection
   function renderAll() {
