@@ -437,6 +437,28 @@
     </div>
   </div>
 
+  <!-- REMINDER AT THE START OF A NEW GAME -->
+  <div
+    id="reminder-modal"
+    class="modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="reminder-title"
+  >
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <h2 id="reminder-title" class="modal-title" data-i18n="reminderTitle">Before you start</h2>
+      </div>
+      <p class="modal-subtitle reminder-intro" data-i18n="reminderIntro">Don’t forget to roll 5 dice to level up your die faces:</p>
+      <ol class="reminder-list">
+        <li data-i18n="reminderStrength">Choose 3 of the 5 dice to give +1 Strength to the matching face(s).</li>
+        <li data-i18n="reminderAccuracy">Choose 1 of the remaining two dice to add +1 Accuracy to that face.</li>
+        <li data-i18n="reminderGold">Add +1 Gold to the face of the last of the 5 dice.</li>
+      </ol>
+      <button id="btn-reminder-ok" class="btn btn-primary btn-full" type="button" data-i18n="reminderOk">Got it</button>
+    </div>
+  </div>
+
   <!-- LANGUAGE MODAL -->
   <div
     id="lang-modal"
@@ -473,7 +495,7 @@
       </div>
       <p class="modal-subtitle" data-i18n="startSubtitle">Continue your last game or start a new one?</p>
       <div id="start-preview" class="start-preview" aria-hidden="true"></div>
-      <p class="modal-subtitle start-note" data-i18n="startNote">A new game also resets Gold to 0 and all Faces and Combos values to their defaults.</p>
+      <p class="modal-subtitle start-note" data-i18n="startNote">A new game also resets Gold to 15 and all Faces and Combos values to their defaults.</p>
       <div class="modal-actions">
         <button id="btn-start-new" class="btn btn-outline" type="button" data-i18n="startNew">New Game</button>
         <button id="btn-start-continue" class="btn btn-primary" type="button" data-i18n="startContinue">Continue</button>

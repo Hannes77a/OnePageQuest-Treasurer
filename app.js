@@ -1,6 +1,8 @@
 (() => {
   "use strict";
 
+  const START_GOLD = 15; // gold at the beginning of a new game
+
   const STORAGE_KEYS = {
     faces: "opqt_faces_v1",
     combos: "opqt_combos_v1",
@@ -196,7 +198,7 @@
     // { table: 'faces' | 'combos', key: string | number, stat: 'strength' | 'accuracy' | 'gold' } | null
     activeEdit: null,
     modalSelection: [],
-    gold: 0, // manual gold purse
+    gold: START_GOLD, // manual gold purse
   };
 
   // Layout: unfixed dice sorted ascending on the left,
@@ -281,6 +283,9 @@
 
   const traySlotDice = document.getElementById("tray-slot-dice");
   const trayCardOther = document.getElementById("tray-card-other");
+
+  const reminderModalEl = document.getElementById("reminder-modal");
+  const btnReminderOk = document.getElementById("btn-reminder-ok");
 
   const btnLang = document.getElementById("btn-lang");
   const langModalEl = document.getElementById("lang-modal");
@@ -1264,7 +1269,7 @@
   function startNewGame(count) {
     state.diceCount = count;
     state.undoStack = [];
-    state.gold = 0;
+    state.gold = START_GOLD;
     renderGold();
     applyLayout(Array.from({ length: count }, randomDie), []);
     state.rolling = Array(count).fill(false);
@@ -1272,6 +1277,15 @@
     renderCalculation();
     rollDice(Array.from({ length: count }, (_, i) => i));
   }
+
+  // Reminder shown whenever a new game begins
+  function showReminder() {
+    reminderModalEl.classList.remove("hidden");
+  }
+
+  btnReminderOk.addEventListener("click", () => {
+    reminderModalEl.classList.add("hidden");
+  });
 
   let pendingSavedGame = null;
 
@@ -1308,6 +1322,7 @@
     renderCombosTable();
 
     startNewGame(count);
+    showReminder();
   });
 
   // Initial Render
@@ -1321,4 +1336,5 @@
   // Offer to continue the last saved game
   const savedGame = loadSavedGame();
   if (savedGame) showStartModal(savedGame);
+  else showReminder(); // very first start = new game
 })();
