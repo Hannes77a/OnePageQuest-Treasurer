@@ -511,5 +511,53 @@
   <script src="version.js"></script>
   <script src="i18n.js"></script>
   <script src="app.js"></script>
+  <script>
+    /* Swipe left/right to switch tabs (touch devices) */
+    (function () {
+      const MIN_X = 60;   // minimum horizontal distance in px
+      const MAX_MS = 700; // maximum duration of the gesture
+      const EDGE = 24;    // leave the screen edges to the system "back" gesture
+      let start = null;
+
+      function scrollsSideways(el) {
+        for (; el && el !== document.body; el = el.parentElement) {
+          if (el.scrollWidth > el.clientWidth + 1 &&
+              /(auto|scroll)/.test(getComputedStyle(el).overflowX)) return true;
+        }
+        return false;
+      }
+
+      document.addEventListener('touchstart', (e) => {
+        start = null;
+        if (e.touches.length !== 1) return;
+        const t = e.touches[0];
+        if (t.clientX < EDGE || t.clientX > window.innerWidth - EDGE) return;
+        if (document.querySelector('.modal-backdrop:not(.hidden)')) return;
+        if (e.target.closest('input, textarea, select') || scrollsSideways(e.target)) return;
+        start = { x: t.clientX, y: t.clientY, time: Date.now() };
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 1) start = null; // pinch zoom
+      }, { passive: true });
+
+      document.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+
+      document.addEventListener('touchend', (e) => {
+        if (!start) return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - start.x;
+        const dy = t.clientY - start.y;
+        const duration = Date.now() - start.time;
+        start = null;
+        if (Math.abs(dx) < MIN_X || Math.abs(dx) < Math.abs(dy) * 1.5 || duration > MAX_MS) return;
+
+        const tabs = Array.from(document.querySelectorAll('.tab-btn'));
+        const current = tabs.findIndex((b) => b.classList.contains('active'));
+        const next = tabs[current + (dx < 0 ? 1 : -1)];
+        if (current >= 0 && next) next.click();
+      }, { passive: true });
+    })();
+  </script>
 </body>
 </html>
