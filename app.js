@@ -197,6 +197,7 @@
     combos: loadTableState(STORAGE_KEYS.combos, DEFAULT_COMBOS),
     // { table: 'faces' | 'combos', key: string | number, stat: 'strength' | 'accuracy' | 'gold' } | null
     activeEdit: null,
+    bonus: { strength: 0, accuracy: 0 }, // manual equipment bonuses
     modalSelection: [],
     gold: START_GOLD, // manual gold purse
   };
@@ -378,6 +379,7 @@
     applyHeatmapState(!state.heatmapEnabled);
     renderFacesTable();
     renderCombosTable();
+    renderBonus();
   });
 
   function getHeatmapColors(value) {
@@ -515,6 +517,10 @@
       totalAccuracy += faceStats.accuracy;
       totalGold += faceStats.gold;
     }
+
+    // Equipment bonuses count before rounding and multiplication
+    rawStrength += state.bonus.strength;
+    totalAccuracy += state.bonus.accuracy;
 
     const finalStrength =
       rawStrength > 20 ? Math.floor(rawStrength / 10) * 10 : rawStrength;
@@ -693,6 +699,7 @@
 
   btnNewHand.addEventListener("click", () => {
     state.undoStack = [];
+    resetBonus();
     state.fixed = Array(state.diceCount).fill(false);
     const allIndices = Array.from({ length: state.diceCount }, (_, i) => i);
     rollDice(allIndices);
@@ -866,13 +873,18 @@
         btn.style.color = color;
         btn.style.textShadow = "0 1px 2px rgba(0, 0, 0, 0.55)";
       }
-      const rowLabel = tableType === "combos" ? comboLabel(rowKey) : t("faceAria", rowKey);
+      const rowLabel =
+        tableType === "bonus" ? t("bonusTitle")
+          : tableType === "combos" ? comboLabel(rowKey)
+          : t("faceAria", rowKey);
       btn.setAttribute("aria-label", t("editAria", rowLabel, t(`stat_${statKey}`), value));
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         state.activeEdit = { table: tableType, key: rowKey, stat: statKey };
-        if (tableType === "faces") renderFacesTable();
-        else renderCombosTable();
+        // Only one editor is open at a time
+        renderFacesTable();
+        renderCombosTable();
+        renderBonus();
       });
       td.appendChild(btn);
     }
@@ -881,6 +893,14 @@
   }
 
   function adjustStat(tableType, rowKey, statKey, delta) {
+    if (tableType === "bonus") {
+      state.bonus[statKey] = Math.min(STAT_MAX, Math.max(STAT_MIN, state.bonus[statKey] + delta));
+      renderBonus();
+      renderCalculation();
+      saveGame();
+      return;
+    }
+
     const targetObj = tableType === "faces" ? state.faces : state.combos;
     const current = targetObj[rowKey][statKey];
     const next = Math.min(STAT_MAX, Math.max(STAT_MIN, current + delta));
@@ -946,7 +966,22 @@
     state.activeEdit = null;
     if (table === "faces") renderFacesTable();
     if (table === "combos") renderCombosTable();
+    if (table === "bonus") renderBonus();
   });
+
+  // Equipment bonus fields, same look and behaviour as the table cells
+  function renderBonus() {
+    for (const stat of ["strength", "accuracy"]) {
+      const cell = createEditableCell("bonus", "bonus", stat, state.bonus[stat]);
+      document.getElementById(`bonus-${stat}`).replaceChildren(...cell.childNodes);
+    }
+  }
+
+  function resetBonus() {
+    state.bonus = { strength: 0, accuracy: 0 };
+    if (state.activeEdit && state.activeEdit.table === "bonus") state.activeEdit = null;
+    renderBonus();
+  }
 
   // Reset confirmation modal
   function openConfirmResetModal(target) {
@@ -1089,6 +1124,7 @@
     renderCalculation();
     renderFacesTable();
     renderCombosTable();
+    renderBonus();
   }
 
   function openLangModal() {
@@ -1213,6 +1249,7 @@
           fixed: state.fixed,
           undoStack: state.undoStack,
           gold: state.gold,
+          bonus: state.bonus,
         })
       );
     } catch {
@@ -1260,6 +1297,11 @@
     );
     state.undoStack = saved.undoStack;
     state.gold = saved.gold || 0;
+    for (const stat of ["strength", "accuracy"]) {
+      const v = saved.bonus?.[stat];
+      state.bonus[stat] = Number.isInteger(v) && v >= STAT_MIN && v <= STAT_MAX ? v : 0;
+    }
+    renderBonus();
     renderGold();
     state.rolling = Array(state.diceCount).fill(false);
     renderDiceTray();
@@ -1271,6 +1313,7 @@
     state.undoStack = [];
     state.gold = START_GOLD;
     renderGold();
+    resetBonus();
     applyLayout(Array.from({ length: count }, randomDie), []);
     state.rolling = Array(count).fill(false);
     renderDiceTray();
@@ -1332,6 +1375,7 @@
   renderCalculation();
   renderFacesTable();
   renderCombosTable();
+  renderBonus();
 
   // Offer to continue the last saved game
   const savedGame = loadSavedGame();

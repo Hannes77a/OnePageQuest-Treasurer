@@ -1101,3 +1101,17 @@ body {
   color: var(--accent);
   font-weight: 800;
 }
+
+/* Equipment bonuses */
+.bonus-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px 88px;
+  gap: 4px 8px;
+  align-items: center;
+  justify-items: center;
+}
+.bonus-grid > div { width: 100%; }
+.bonus-title,
+.bonus-note { justify-self: start; }
+.bonus-title { font-size: 0.85rem; font-weight: 700; }
+.bonus-note { font-size: 0.75rem; color: var(--text-muted); }
